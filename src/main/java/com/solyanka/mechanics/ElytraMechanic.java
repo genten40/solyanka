@@ -1,0 +1,44 @@
+package com.solyanka.mechanics;
+
+import com.solyanka.core.PlayerState;
+import com.solyanka.registry.AbstractMechanic;
+import com.solyanka.registry.trigger.PlayerTickListener;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * C-26 «Элитры»: ускорение полёта на планере.
+ *
+ * Раз в секунду выполняется бросок; при m &gt; 1 к текущей скорости
+ * добавляется импульс по направлению взгляда. Скорость ограничена
+ * {@code mechanics.C26_maxFlightSpeed} (в блоках за тик).
+ */
+public final class ElytraMechanic extends AbstractMechanic implements PlayerTickListener {
+
+    public ElytraMechanic() {
+        super("C-26", "C26_elytra");
+    }
+
+    @Override
+    public void onPlayerTick(ServerPlayerEntity player) {
+        if (!player.isFallFlying()) {
+            return;
+        }
+        if (!PlayerState.tryCooldown(player, "C26", 20)) {
+            return;
+        }
+        double m = roll(player);
+        if (m <= 1.0) {
+            return;
+        }
+        double cap = Math.max(0.5, cfgDouble("mechanics.C26_maxFlightSpeed"));
+        double impulse = Math.min(0.05 + Math.log10(m) * 0.15, 0.6);
+        Vec3d velocity = player.getVelocity().add(player.getRotationVec(1.0f).multiply(impulse));
+        double speed = velocity.length();
+        if (speed > cap) {
+            velocity = velocity.multiply(cap / speed);
+        }
+        player.setVelocity(velocity);
+        player.velocityModified = true;
+    }
+}

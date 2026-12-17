@@ -1,0 +1,47 @@
+package com.solyanka.mechanics;
+
+import com.solyanka.core.GrowthHelper;
+import com.solyanka.registry.AbstractMechanic;
+import com.solyanka.registry.trigger.BlockUseListener;
+import net.minecraft.item.BoneMealItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * C-09 «Рост растений».
+ *
+ * При использовании костной муки с множителем m &gt; 1 добавляется
+ * clamp(m, 1, C09_maxStages) стадий роста растениям в радиусе
+ * clamp(m, 1, C09_maxRadius) блоков.
+ *
+ * Ванильное действие костной муки сохраняется (механика не отменяет
+ * использование предмета), дополнительные стадии применяются в следующем тике.
+ */
+public final class PlantGrowthMechanic extends AbstractMechanic implements BlockUseListener {
+
+    public PlantGrowthMechanic() {
+        super("C-09", "C09_plant_growth");
+    }
+
+    @Override
+    public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
+                                   BlockHitResult hit, double m) {
+        if (m <= 1.0 || !(stack.getItem() instanceof BoneMealItem)) {
+            return ActionResult.PASS;
+        }
+        int maxStages = Math.max(1, cfgInt("mechanics.C09_maxStages"));
+        int maxRadius = Math.max(1, cfgInt("mechanics.C09_maxRadius"));
+        int maxBlocks = Math.max(1, cfgInt("mechanics.C09_maxBlocks"));
+        int stages = (int) Math.min(Math.round(m), maxStages);
+        int radius = (int) Math.min(Math.round(m), maxRadius);
+        BlockPos center = hit.getBlockPos();
+        com.solyanka.core.TickQueue.submit(() -> com.solyanka.core.RollContext.runInternal(
+                () -> GrowthHelper.growArea(world, center, radius, stages, world.random, maxBlocks)));
+        return ActionResult.PASS;
+    }
+}

@@ -1,0 +1,313 @@
+package com.solyanka.config;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Плоская модель конфигурации мода Solyanka.
+ *
+ * Все значения хранятся в одном дереве «секция → ключ → значение»
+ * (например, "enchant.maxEnchantLevel" -> 255). Это позволяет:
+ *  - свободно читать значения из любого места кода;
+ *  - выполнять горячую перезагрузку (/solyanka reload) без пересоздания объектов;
+ *  - записывать файл обратно с сохранением пользовательских правок и комментариев.
+ *
+ * Поддерживаемые типы: boolean, int, long, double, String.
+ */
+public final class SolyankaConfig {
+
+    /** Значения конфигурации. */
+    private final Map<String, Object> values = new LinkedHashMap<>();
+
+    /** Комментарии к ключам (для генерации файла). */
+    private final Map<String, String> comments = new LinkedHashMap<>();
+
+    /** Ключи, которые пользователь явно задал в файле (их не перетирает пресет). */
+    private final Set<String> userKeys = new HashSet<>();
+
+    public static final List<String> PRESETS = List.of("vanilla_off", "balanced", "chaos", "apocalypse");
+
+    // ------------------------------------------------------------------
+    // Значения по умолчанию
+    // ------------------------------------------------------------------
+
+    /** Все известные ключи с дефолтными значениями. */
+    public static SolyankaConfig defaults() {
+        SolyankaConfig c = new SolyankaConfig();
+
+        // ------------------------- Глобальные -------------------------
+        c.putBool("master", true, "Главный выключатель мода (false — полное ванильное поведение)");
+        c.putStr("preset", "balanced", "Пресет: vanilla_off | balanced | chaos | apocalypse");
+
+        // --------------------- Модуль A: зачарования -------------------
+        c.putInt("enchant.maxEnchantLevel", 255,
+                "Потолок уровня зачарований (safe: 1..255, experimental: до experimentalCap)");
+        c.putStr("enchant.mode", "safe", "Режим: safe (потолок 255) | experimental (потолок experimentalCap)");
+        c.putInt("enchant.experimentalCap", 1_000_000, "Потолок уровня чар в experimental-режиме");
+        c.putInt("enchant.maxAnvilCost", Integer.MAX_VALUE,
+                "Максимальная стоимость операции в наковальне (снимает «Too Expensive!»)");
+        c.putStr("enchant.combineMode", "sum", "Объединение одинаковых чар: vanilla (L+1) | sum (L+L=2L)");
+        c.putStr("enchant.repairCostMode", "flat", "Штраф repair_cost: vanilla | flat | disabled");
+        c.putInt("enchant.repairCostFlatValue", 0, "Значение repair_cost в режиме flat");
+        c.putBool("enchant.uncapEffects", true, "Снятие эффективных капов чар (защита, падение, Lure, Quick Charge)");
+        c.putDouble("enchant.maxDamageReductionPercent", 95.0,
+                "Предохранитель: максимальное снижение урона защитой, %");
+        c.putBool("enchant.arabicNumerals", true, "Показывать уровни > 10 арабскими цифрами");
+
+        // ---------------------- Модуль B: множители --------------------
+        c.putStr("multiplier.weights", "default_table",
+                "Таблица весов: default_table | chaos_table | apocalypse_table");
+        c.putBool("multiplier.messages", true, "Показывать сообщение в Actionbar о выпавшем множителе");
+        c.putBool("multiplier.sounds", true, "Проигрывать звук при множителе, отличном от 1.0");
+        c.putBool("multiplier.allowMobActions", false, "Разрешить броски для действий мобов (по умолчанию выкл.)");
+        c.putBool("multiplier.allowAutomation", false, "Разрешить броски для воронок/диспенсеров/автоферм");
+
+        // ------------------- Производительность и защита ---------------
+        c.putInt("performance.blocksPerTick", 256, "Лимит блоков на тик для массовых операций");
+        c.putInt("performance.maxQueueBlocks", 4096, "Максимум блоков в очереди за одно событие");
+        c.putBool("performance.tpsGuard", true, "Включать TPS-Guard (снижение бюджетов при просадке)");
+        c.putDouble("performance.tpsGuardThreshold", 18.0, "Порог TPS для TPS-Guard");
+        c.putBool("performance.respectMobGriefing", true, "Уважать gamerule mobGriefing в действиях мобов");
+        c.putBool("performance.respectSpawnProtection", true, "Уважать spawn protection / приваты сервера");
+        c.putStr("performance.extraProtectedBlocks",
+                "minecraft:bedrock,minecraft:barrier,minecraft:end_portal_frame,minecraft:command_block,"
+                        + "minecraft:chain_command_block,minecraft:repeating_command_block,minecraft:structure_block,"
+                        + "minecraft:jigsaw,minecraft:end_portal,minecraft:nether_portal",
+                "Дополнительный чёрный список блоков (через запятую)");
+
+        // ------------------------ Модуль E: мобы -----------------------
+        c.putStr("smartMobs.mode", "smart", "Режим умных мобов: off | smart | apocalypse");
+        c.putDouble("smartMobs.aiBudgetMsPerTick", 3.0, "Бюджет умного ИИ (мс на тик на весь мир)");
+        c.putInt("smartMobs.smartRadius", 48, "Радиус активности умного ИИ вокруг игрока (блоков)");
+        c.putInt("smartMobs.memoryTicks", 200, "Сколько тиков моб помнит последнюю позицию цели");
+        c.putBool("smartMobs.skeletonMelee", true, "Скелеты переходят в ближний бой на дистанции ≤ 4 блока");
+        c.putBool("smartMobs.skeletonPrecision", true, "Скелеты стреляют с упреждением и меньшим разбросом");
+        c.putBool("smartMobs.skeletonVolley", true, "Скелеты координируют залпы (до 4 скелетов)");
+        c.putInt("smartMobs.volleySize", 4, "Максимальное число скелетов в залпе");
+        c.putBool("smartMobs.zombieMiner", true, "Зомби-шахтёр прокапывает путь к цели");
+        c.putBool("smartMobs.zombieRunner", true, "Зомби-бегун двигается со скоростью детёныша");
+        c.putBool("smartMobs.zombieJumper", true, "Зомби-прыгун преодолевает разрывы и уступы");
+        c.putBool("smartMobs.zombieLoot", true, "Зомби подбирают лучшую экипировку с земли");
+        c.putInt("smartMobs.minerBlocksPerTick", 2, "Сколько блоков зомби-шахтёр ломает за тик");
+        c.putBool("smartMobs.endermanReach", true, "Эндермены бьют с дистанции до 4.5 блоков");
+        c.putBool("smartMobs.endermanBoat", true, "Эндермены гребут в лодке к цели");
+        c.putBool("smartMobs.endermanBlocks", true, "Эндермены строят мосты/столбы несомым блоком");
+        c.putBool("smartMobs.endermanBedSteal", true, "Эндермены крадут кровать у спящего игрока");
+        c.putBool("smartMobs.spiderWeb", true, "Пауки ставят паутину");
+        c.putInt("smartMobs.spiderWebCharges", 3, "Заряды паутины у паука");
+        c.putInt("smartMobs.spiderWebLifetimeSeconds", 60, "Время автоочистки паутины, секунд");
+        c.putBool("smartMobs.creeperStealth", true, "Криперы подкрадываются, пока игрок не смотрит");
+        c.putDouble("smartMobs.creeperStealthRange", 24.0, "Дистанция стелса крипера");
+        c.putBool("smartMobs.witchHeal", true, "Ведьмы лечат союзников (нежить — зельем урона)");
+        c.putDouble("smartMobs.witchHealRange", 16.0, "Радиус поиска раненых союзников у ведьмы");
+        c.putBool("smartMobs.everyHostile", true, "Уникальная тактика для каждого враждебного моба (E8)");
+
+        // ---------------------- Модуль F: стрелы ----------------------
+        c.putBool("arrows.enabled", true, "Включить особые стрелы (самонаводящиеся и взрывные)");
+        c.putInt("arrows.homingThreshold", 20, "Порог множителя C-18 для самонаводящейся стрелы");
+        c.putInt("arrows.explosiveThreshold", 100, "Порог множителя C-18 для взрывной стрелы");
+        c.putInt("arrows.homingTurnDegPerTick", 4, "Максимальный доворот самонаводящейся стрелы за тик, градусы");
+        c.putDouble("arrows.homingRange", 32.0, "Максимальная дистанция самонаведения");
+        c.putDouble("arrows.skeletonSpawnChance", 0.08, "Шанс, что скелет будет стрелять особой стрелой");
+        c.putBool("arrows.explosiveBreakBlocks", false, "Разрушают ли взрывные стрелы блоки");
+        c.putDouble("arrows.explosiveRadius", 3.0, "Радиус взрыва особой стрелы");
+        c.putDouble("arrows.explosiveDamage", 8.0, "Урон взрыва особой стрелы");
+        c.putInt("arrows.specialLifetimeTicks", 2400, "Время жизни особых стрел, выданных игроку (тиков)");
+
+        // -------------------- Модуль C: 35 механик ---------------------
+        String[][] mechanics = {
+                {"C01_mining", "C-01", "Копание блока (тоннель 3×3, сфера при m ≥ 500)"},
+                {"C02_block_drop", "C-02", "Дроп с блока умножается на m"},
+                {"C03_melee_damage", "C-03", "Удар по мобу (урон и отражение)"},
+                {"C04_fall_damage", "C-04", "Падение (подброс или повышенный урон)"},
+                {"C05_block_place", "C-05", "Постановка блока (линия/стена/куб)"},
+                {"C06_swimming", "C-06", "Плавание (ускорение и рывок)"},
+                {"C07_experience", "C-07", "Опыт (значение орба)"},
+                {"C08_mob_loot", "C-08", "Лут с мобов"},
+                {"C09_plant_growth", "C-09", "Рост растений (стадии в радиусе)"},
+                {"C10_animal_breed", "C-10", "Размножение животных (число детёнышей)"},
+                {"C11_potions", "C-11", "Зелья (длительность эффекта)"},
+                {"C12_mining_speed", "C-12", "Скорость добычи (временный баф)"},
+                {"C13_critical_hit", "C-13", "Критический удар (шанс и сила)"},
+                {"C14_crafting", "C-14", "Крафт (результат умножается) — по умолчанию выкл."},
+                {"C15_furnace", "C-15", "Печка и варочная стойка (ускорение процесса)"},
+                {"C16_fishing", "C-16", "Рыбалка (улов умножается)"},
+                {"C17_food", "C-17", "Еда (насыщение умножается)"},
+                {"C18_shooting", "C-18", "Стрельба из лука/арбалета (залп веером)"},
+                {"C19_explosions", "C-19", "Взрывы (сила умножается, кап радиуса 32)"},
+                {"C20_shield_block", "C-20", "Блокирование щитом"},
+                {"C21_healing", "C-21", "Лечение"},
+                {"C22_trading", "C-22", "Торговля (скидка/дополнительные товары)"},
+                {"C23_teleport", "C-23", "Телепортация (эндер-перл, хорус)"},
+                {"C24_enchanting", "C-24", "Зачарование в столе (уровень чар умножается)"},
+                {"C25_anvil_repair", "C-25", "Ремонт в наковальне (прочность умножается)"},
+                {"C26_elytra", "C-26", "Элитры (ускорение полёта)"},
+                {"C27_jump", "C-27", "Прыжок (высота + Slow Falling)"},
+                {"C28_movement", "C-28", "Передвижение (скорость бега/ходьбы)"},
+                {"C29_shearing", "C-29", "Стрижка овец"},
+                {"C30_bonemeal", "C-30", "Костная мука (радиус действия)"},
+                {"C31_buckets", "C-31", "Вёдра (несколько источников)"},
+                {"C32_taming", "C-32", "Приручение (шанс)"},
+                {"C33_grindstone", "C-33", "Точило (возвращаемый опыт)"},
+                {"C34_incoming_damage", "C-34", "Входящий урон (обратная полярность)"},
+                {"C35_sleep", "C-35", "Сон (бонусные эффекты, пропуск ночи)"}
+        };
+        for (String[] mechanic : mechanics) {
+            c.putBool("mechanics." + mechanic[0], !"C14_crafting".equals(mechanic[0]),
+                    mechanic[1] + " " + mechanic[2]);
+        }
+
+        // Параметры отдельных механик
+        c.putInt("mechanics.C01_maxBlocks", 4096, "C-01: максимум блоков за одно событие");
+        c.putInt("mechanics.C01_sphereThreshold", 500, "C-01: с какого множителя копается сфера");
+        c.putInt("mechanics.C01_sphereRadius", 10, "C-01: максимальный радиус сферы");
+        c.putDouble("mechanics.C01_minMultiplierToBreak", 0.05, "C-01: при m ≤ этого значения блок не ломается");
+        c.putInt("mechanics.C02_dropCap", 1024, "C-02: кап количества предметов");
+        c.putInt("mechanics.C03_damageCap", 1024, "C-03: кап урона");
+        c.putDouble("mechanics.C03_reflectMultiplier", 1.0, "C-03: коэффициент отражения урона при m < 1");
+        c.putInt("mechanics.C04_maxLaunch", 64, "C-04: максимальная высота подброса");
+        c.putInt("mechanics.C05_maxBlocks", 64, "C-05: максимум блоков в постройке");
+        c.putDouble("mechanics.C06_maxSpeedMultiplier", 10.0, "C-06: кап ускорения плавания");
+        c.putInt("mechanics.C06_boostTicks", 60, "C-06: длительность ускорения плавания (тиков)");
+        c.putInt("mechanics.C07_xpCap", 10000, "C-07: кап опыта за один орб");
+        c.putInt("mechanics.C09_maxStages", 16, "C-09: максимум стадий роста");
+        c.putInt("mechanics.C09_maxRadius", 16, "C-09: максимальный радиус роста");
+        c.putInt("mechanics.C10_maxBabies", 8, "C-10: максимум детёнышей");
+        c.putInt("mechanics.C11_maxDurationHours", 8, "C-11: кап длительности эффекта (часы)");
+        c.putInt("mechanics.C12_boostTicks", 100, "C-12: длительность бафа скорости добычи (тиков)");
+        c.putDouble("mechanics.C13_maxCritChance", 0.75, "C-13: максимальный шанс крита");
+        c.putDouble("mechanics.C14_cap", 1024, "C-14: кап количества предметов крафта");
+        c.putInt("mechanics.C15_maxAccelerationTicks", 1200, "C-15: кап ускорения плавки/варки (тиков)");
+        c.putInt("mechanics.C18_maxArrows", 32, "C-18: максимум стрел в залпе");
+        c.putInt("mechanics.C19_maxRadius", 32, "C-19: кап радиуса взрыва");
+        c.putInt("mechanics.C23_maxTeleport", 64, "C-23: кап дополнительной дистанции телепортации");
+        c.putInt("mechanics.C26_boostTicks", 100, "C-26: длительность ускорения полёта (тиков)");
+        c.putInt("mechanics.C28_cooldownTicks", 60, "C-28: кулдаун броска на передвижение");
+        c.putDouble("mechanics.C28_maxSpeedMultiplier", 5.0, "C-28: кап скорости передвижения");
+        c.putInt("mechanics.C35_bonusTicks", 600, "C-35: длительность бонусных эффектов после сна");
+        c.putInt("mechanics.C09_maxBlocks", 256, "C-09/C-30: максимум растений за одно применение");
+        c.putInt("mechanics.C11_maxAmplifier", 255, "C-11: кап амплификатора эффекта (обычно растёт логарифмически)");
+        c.putInt("mechanics.C17_foodCap", 1024, "C-17: кап насыщения/голода");
+        c.putInt("mechanics.C20_shieldCap", 1024, "C-20: кап поглощения урона щитом");
+        c.putInt("mechanics.C21_healCap", 1024, "C-21: кап эффективности лечения");
+        c.putInt("mechanics.C22_cap", 1024, "C-22: кап количества товаров за сделку");
+        c.putDouble("mechanics.C26_maxFlightSpeed", 2.5, "C-26: кап скорости полёта на элитрах (блоков за тик)");
+        c.putInt("mechanics.C30_maxRadius", 32, "C-30: максимальный радиус костной муки");
+        c.putInt("mechanics.C31_maxSources", 16, "C-31: максимум источников из одного ведра");
+        c.putInt("mechanics.C34_incomingCap", 1024, "C-34: кап входящего урона");
+        return c;
+    }
+
+    // ------------------------------------------------------------------
+    // API доступа
+    // ------------------------------------------------------------------
+
+    public void putBool(String key, boolean v, String comment) { put(key, v, comment); }
+    public void putInt(String key, int v, String comment) { put(key, v, comment); }
+    public void putLong(String key, long v, String comment) { put(key, v, comment); }
+    public void putDouble(String key, double v, String comment) { put(key, v, comment); }
+    public void putStr(String key, String v, String comment) { put(key, v, comment); }
+
+    private void put(String key, Object value, String comment) {
+        values.put(key, value);
+        if (comment != null) {
+            comments.put(key, comment);
+        }
+    }
+
+    public boolean has(String key) {
+        return values.containsKey(key);
+    }
+
+    public Object get(String key) {
+        return values.get(key);
+    }
+
+    public boolean getBool(String key) {
+        Object o = values.get(key);
+        return o instanceof Boolean b && b;
+    }
+
+    public int getInt(String key) {
+        Object o = values.get(key);
+        if (o instanceof Number n) {
+            return n.intValue();
+        }
+        return 0;
+    }
+
+    public long getLong(String key) {
+        Object o = values.get(key);
+        if (o instanceof Number n) {
+            return n.longValue();
+        }
+        return 0L;
+    }
+
+    public double getDouble(String key) {
+        Object o = values.get(key);
+        if (o instanceof Number n) {
+            return n.doubleValue();
+        }
+        return 0.0;
+    }
+
+    public String getStr(String key) {
+        Object o = values.get(key);
+        return o == null ? "" : String.valueOf(o);
+    }
+
+    /** Список строк из значения через запятую. */
+    public String[] getCsv(String key) {
+        String raw = getStr(key);
+        if (raw.isBlank()) {
+            return new String[0];
+        }
+        return raw.split("\\s*,\\s*");
+    }
+
+    public void setRaw(String key, Object value) {
+        values.put(key, value);
+    }
+
+    public void setUserValue(String key, Object value) {
+        values.put(key, value);
+        userKeys.add(key);
+    }
+
+    public boolean isUserKey(String key) {
+        return userKeys.contains(key);
+    }
+
+    public void markUserKey(String key) {
+        userKeys.add(key);
+    }
+
+    public Object remove(String key) {
+        return values.remove(key);
+    }
+
+    public Map<String, Object> allValues() {
+        return values;
+    }
+
+    public Map<String, String> allComments() {
+        return comments;
+    }
+
+    public List<String> keys() {
+        return new ArrayList<>(values.keySet());
+    }
+
+    public SolyankaConfig copy() {
+        SolyankaConfig c = new SolyankaConfig();
+        c.values.putAll(values);
+        c.comments.putAll(comments);
+        c.userKeys.addAll(userKeys);
+        return c;
+    }
+}

@@ -1,0 +1,322 @@
+package com.solyanka.config;
+
+import com.solyanka.SolyankaMod;
+import com.solyanka.core.BlockOps;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Чтение/запись config/solyanka.toml и горячая перезагрузка (/solyanka reload).
+ *
+ * Реализован собственный минимальный TOML-парсер (без внешних зависимостей):
+ * поддерживаются секции [name], пары key = value, значения boolean / int / long /
+ * double / string, комментарии #. Этого достаточно для структуры из ТЗ (раздел 9).
+ */
+public final class ConfigManager {
+
+    private static final Path CONFIG_PATH =
+            FabricLoader.getInstance().getConfigDir().resolve("solyanka.toml");
+
+    private static volatile SolyankaConfig config = SolyankaConfig.defaults();
+
+    private ConfigManager() {
+    }
+
+    /** Текущая конфигурация (никогда не null). */
+    public static SolyankaConfig get() {
+        return config;
+    }
+
+    /** Путь к файлу конфигурации. */
+    public static Path path() {
+        return CONFIG_PATH;
+    }
+
+    /** Горячая перезагрузка (/solyanka reload). */
+    public static void reload() {
+        load();
+        SolyankaMod.LOGGER.info("[Solyanka] Конфигурация перезагружена из {}", CONFIG_PATH);
+    }
+
+    /** Загрузка конфигурации (при старте и по команде reload). */
+    public static synchronized void load() {
+        SolyankaConfig merged = SolyankaConfig.defaults();
+        boolean created = false;
+        try {
+            if (Files.exists(CONFIG_PATH)) {
+                String text = Files.readString(CONFIG_PATH, StandardCharsets.UTF_8);
+                Map<String, Object> parsed = parseToml(text);
+                for (Map.Entry<String, Object> entry : parsed.entrySet()) {
+                    String key = entry.getKey();
+                    Object value = entry.getValue();
+                    if (!merged.has(key)) {
+                        // Неизвестный ключ — сохраняем как есть и помечаем пользовательским.
+                        merged.setUserValue(key, value);
+                        continue;
+                    }
+                    merged.setUserValue(key, coerce(merged.get(key), value));
+                }
+            } else {
+                created = true;
+            }
+        } catch (Exception ex) {
+            SolyankaMod.LOGGER.error("[Solyanka] Не удалось прочитать {}: {}", CONFIG_PATH, ex.toString());
+            merged = SolyankaConfig.defaults();
+        }
+
+        applyPreset(merged);
+        validate(merged);
+        config = merged;
+
+        // Побочные эффекты применения конфигурации.
+        BlockOps.reloadProtectedBlocks(merged.getStr("performance.extraProtectedBlocks"));
+
+        if (created) {
+            save(merged);
+            SolyankaMod.LOGGER.info("[Solyanka] Создан файл конфигурации по умолчанию: {}", CONFIG_PATH);
+        } else {
+            SolyankaMod.LOGGER.info("[Solyanka] Конфигурация загружена: preset={}, master={}, enchant.mode={}",
+                    merged.getStr("preset"), merged.getBool("master"), merged.getStr("enchant.mode"));
+        }
+    }
+
+    /**
+     * Пресеты из ТЗ (раздел 9): vanilla_off, balanced, chaos, apocalypse.
+     * Пресет меняет только те ключи, которые пользователь не задал явно.
+     */
+    private static void applyPreset(SolyankaConfig c) {
+        String preset = c.getStr("preset");
+        switch (preset) {
+            case "vanilla_off" -> {
+                presetDefault(c, "master", false);
+            }
+            case "chaos" -> {
+                presetDefault(c, "multiplier.weights", "chaos_table");
+                presetDefault(c, "enchant.mode", "experimental");
+                presetDefault(c, "enchant.maxEnchantLevel", 1000);
+                presetDefault(c, "smartMobs.mode", "smart");
+                presetDefault(c, "arrows.homingThreshold", 10);
+                presetDefault(c, "arrows.explosiveThreshold", 50);
+            }
+            case "apocalypse" -> {
+                presetDefault(c, "multiplier.weights", "apocalypse_table");
+                presetDefault(c, "smartMobs.mode", "apocalypse");
+                presetDefault(c, "smartMobs.smartRadius", 64);
+                presetDefault(c, "arrows.skeletonSpawnChance", 0.25);
+            }
+            default -> {
+                // balanced — значения по умолчанию
+            }
+        }
+    }
+
+    private static void presetDefault(SolyankaConfig c, String key, Object value) {
+        if (!c.isUserKey(key)) {
+            c.setRaw(key, value);
+        }
+    }
+
+    /** Проверка и приведение значений к безопасным диапазонам. */
+    private static void validate(SolyankaConfig c) {
+        String mode = c.getStr("enchant.mode");
+        int experimentalCap = Math.max(1, c.getInt("enchant.experimentalCap"));
+        int maxLevel = c.getInt("enchant.maxEnchantLevel");
+        if ("experimental".equals(mode)) {
+            maxLevel = Math.min(Math.max(maxLevel, 1), experimentalCap);
+        } else {
+            maxLevel = Math.min(Math.max(maxLevel, 1), 255);
+        }
+        c.setRaw("enchant.maxEnchantLevel", maxLevel);
+
+        if (c.getInt("enchant.maxAnvilCost") <= 0) {
+            c.setRaw("enchant.maxAnvilCost", Integer.MAX_VALUE);
+        }
+        if (c.getInt("performance.blocksPerTick") <= 0) {
+            c.setRaw("performance.blocksPerTick", 256);
+        }
+        if (c.getInt("performance.maxQueueBlocks") <= 0) {
+            c.setRaw("performance.maxQueueBlocks", 4096);
+        }
+        if (c.getInt("smartMobs.smartRadius") < 16 || c.getInt("smartMobs.smartRadius") > 128) {
+            c.setRaw("smartMobs.smartRadius", Math.min(Math.max(c.getInt("smartMobs.smartRadius"), 16), 128));
+        }
+        double budget = c.getDouble("smartMobs.aiBudgetMsPerTick");
+        if (budget <= 0.0 || budget > 20.0) {
+            c.setRaw("smartMobs.aiBudgetMsPerTick", 3.0);
+        }
+        double protection = c.getDouble("enchant.maxDamageReductionPercent");
+        if (protection <= 0.0 || protection > 95.0) {
+            c.setRaw("enchant.maxDamageReductionPercent", 95.0);
+        }
+        if (!SolyankaConfig.PRESETS.contains(c.getStr("preset"))) {
+            c.setRaw("preset", "balanced");
+        }
+    }
+
+    /** Сохранить конфигурацию в файл. */
+    public static void save(SolyankaConfig c) {
+        try {
+            Path parent = CONFIG_PATH.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.writeString(CONFIG_PATH, renderToml(c), StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            SolyankaMod.LOGGER.error("[Solyanka] Не удалось записать {}: {}", CONFIG_PATH, ex.toString());
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // TOML: парсинг
+    // ------------------------------------------------------------------
+
+    public static Map<String, Object> parseToml(String text) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        String section = "";
+        for (String rawLine : text.split("\n")) {
+            String line = rawLine;
+            int hash = indexOfUnquoted(line, '#');
+            if (hash >= 0) {
+                line = line.substring(0, hash);
+            }
+            line = line.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.substring(1, line.length() - 1).trim();
+                continue;
+            }
+            int eq = indexOfUnquoted(line, '=');
+            if (eq < 0) {
+                continue;
+            }
+            String key = line.substring(0, eq).trim();
+            String valueRaw = line.substring(eq + 1).trim();
+            String fullKey = section.isEmpty() ? key : section + "." + key;
+            out.put(fullKey, parseValue(valueRaw));
+        }
+        return out;
+    }
+
+    private static int indexOfUnquoted(String s, char c) {
+        boolean inString = false;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '"' && (i == 0 || s.charAt(i - 1) != '\\')) {
+                inString = !inString;
+            }
+            if (!inString && ch == c) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static Object parseValue(String raw) {
+        if (raw.equals("true")) {
+            return Boolean.TRUE;
+        }
+        if (raw.equals("false")) {
+            return Boolean.FALSE;
+        }
+        if (raw.length() >= 2 && raw.startsWith("\"") && raw.endsWith("\"")) {
+            return raw.substring(1, raw.length() - 1)
+                    .replace("\\\"", "\"")
+                    .replace("\\\\", "\\");
+        }
+        try {
+            if (raw.contains(".") || raw.contains("e") || raw.contains("E")) {
+                return Double.parseDouble(raw);
+            }
+            long value = Long.parseLong(raw);
+            if (value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE) {
+                return (int) value;
+            }
+            return value;
+        } catch (NumberFormatException ignored) {
+            return raw;
+        }
+    }
+
+    private static Object coerce(Object current, Object parsed) {
+        if (current instanceof Boolean) {
+            return parsed instanceof Boolean ? parsed : current;
+        }
+        if (current instanceof Integer || current instanceof Long) {
+            if (parsed instanceof Number number) {
+                long value = number.longValue();
+                return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE
+                        ? (Object) (int) value : (Object) value;
+            }
+            return current;
+        }
+        if (current instanceof Double) {
+            return parsed instanceof Number number ? (Object) number.doubleValue() : current;
+        }
+        if (current instanceof String) {
+            return String.valueOf(parsed);
+        }
+        return parsed;
+    }
+
+    // ------------------------------------------------------------------
+    // TOML: сериализация
+    // ------------------------------------------------------------------
+
+    public static String renderToml(SolyankaConfig c) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("# Solyanka — конфигурация мода (Minecraft 1.20.1, Fabric)\n");
+        sb.append("# Горячая перезагрузка: /solyanka reload\n");
+        sb.append("# Mod ID: solyanka | Документация: см. README.md и ARCHITECTURE.md\n\n");
+
+        Map<String, Map<String, Object>> sections = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : c.allValues().entrySet()) {
+            String key = entry.getKey();
+            int dot = key.lastIndexOf('.');
+            String section = dot < 0 ? "" : key.substring(0, dot);
+            String name = dot < 0 ? key : key.substring(dot + 1);
+            sections.computeIfAbsent(section, k -> new LinkedHashMap<>()).put(name, entry.getValue());
+        }
+
+        Map<String, Object> root = sections.getOrDefault("", Map.of());
+        for (Map.Entry<String, Object> entry : root.entrySet()) {
+            String comment = c.allComments().get(entry.getKey());
+            if (comment != null && !comment.isEmpty()) {
+                sb.append("# ").append(comment).append('\n');
+            }
+            sb.append(entry.getKey()).append(" = ").append(formatValue(entry.getValue())).append('\n');
+        }
+        for (Map.Entry<String, Map<String, Object>> section : sections.entrySet()) {
+            if (section.getKey().isEmpty()) {
+                continue;
+            }
+            sb.append('\n').append('[').append(section.getKey()).append("]\n");
+            for (Map.Entry<String, Object> entry : section.getValue().entrySet()) {
+                String fullKey = section.getKey() + "." + entry.getKey();
+                String comment = c.allComments().get(fullKey);
+                if (comment != null && !comment.isEmpty()) {
+                    sb.append("# ").append(comment).append('\n');
+                }
+                sb.append(entry.getKey()).append(" = ").append(formatValue(entry.getValue())).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String formatValue(Object v) {
+        if (v instanceof Boolean b) {
+            return b ? "true" : "false";
+        }
+        if (v instanceof Number n) {
+            return String.valueOf(n);
+        }
+        return "\"" + String.valueOf(v).replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+}

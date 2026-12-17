@@ -1,0 +1,47 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.solyanka.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AbstractFurnaceBlockEntityAccessor",
+    "AbstractSkeletonEntityMixin",
+    "AnimalEntityMixin",
+    "AnvilScreenHandlerMixin",
+    "ArrowEntityMixin",
+    "ArrowEntitySpawnMixin",
+    "BlockMixin",
+    "BrewingPotionSlotMixin",
+    "BrewingStandBlockEntityAccessor",
+    "CraftingResultSlotMixin",
+    "CrossbowItemMixin",
+    "EnchantmentHelperMixin",
+    "EnchantmentMixin",
+    "EnchantmentScreenHandlerMixin",
+    "EntityMixin",
+    "ExperienceOrbEntityMixin",
+    "ExperienceOrbSpawnMixin",
+    "ExplosionMixin",
+    "FishingBobberEntityMixin",
+    "ForgingScreenHandlerAccessor",
+    "FurnaceOutputSlotMixin",
+    "GrindstoneSlotMixin",
+    "HungerManagerMixin",
+    "ItemStackMixin",
+    "LivingEntityMixin",
+    "MeleeAttackGoalMixin",
+    "MobEntityAccessor",
+    "PlayerEntityMixin",
+    "QuickChargeEnchantmentMixin",
+    "SheepEntityMixin",
+    "TntEntityMixin",
+    "TradeOutputSlotMixin",
+    "ZombieEntityMixin"
+  ],
+  "client": [
+    "client.AnvilScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,37 @@
+# Gradle / Loom
+.gradle/
+build/
+out/
+bin/
+*.class
+*.log
+
+# Dev-сервер Fabric (мир, логи, кэш библиотек)
+run/
+!run/server.properties
+!run/eula.txt
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# Сборки и локальные артефакты
+artifacts/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Временное
+*.bak
+*.orig
+*.rej
+smoke*.log

@@ -1,0 +1,47 @@
+package com.solyanka.mechanics;
+
+import com.solyanka.core.GrowthHelper;
+import com.solyanka.core.RollContext;
+import com.solyanka.core.TickQueue;
+import com.solyanka.registry.AbstractMechanic;
+import com.solyanka.registry.trigger.BlockUseListener;
+import net.minecraft.item.BoneMealItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * C-30 «Костная мука»: радиус действия увеличивается с множителем
+ * (до {@code mechanics.C30_maxRadius} блоков, кап 32 по ТЗ).
+ *
+ * C-09 отвечает за число стадий роста, C-30 — за площадь; обе механики
+ * срабатывают на использование костной муки и не конфликтуют.
+ */
+public final class BoneMealMechanic extends AbstractMechanic implements BlockUseListener {
+
+    public BoneMealMechanic() {
+        super("C-30", "C30_bonemeal");
+    }
+
+    @Override
+    public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
+                                   BlockHitResult hit, double m) {
+        if (m <= 1.0 || !(stack.getItem() instanceof BoneMealItem)) {
+            return ActionResult.PASS;
+        }
+        int maxRadius = Math.min(32, Math.max(1, cfgInt("mechanics.C30_maxRadius")));
+        int radius = (int) Math.min(Math.max(1, Math.round(Math.log10(Math.max(m, 1.0)) * 6.0)), maxRadius);
+        int maxBlocks = Math.max(1, cfgInt("mechanics.C09_maxBlocks"));
+        if (radius <= 1) {
+            return ActionResult.PASS;
+        }
+        BlockPos center = hit.getBlockPos();
+        TickQueue.submit(() -> RollContext.runInternal(
+                () -> GrowthHelper.growArea(world, center, radius, 1, world.random, maxBlocks)));
+        return ActionResult.PASS;
+    }
+}

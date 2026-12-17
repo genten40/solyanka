@@ -1,0 +1,273 @@
+package com.solyanka.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.solyanka.config.ConfigManager;
+import com.solyanka.config.SolyankaConfig;
+import com.solyanka.core.MultiplierCore;
+import com.solyanka.core.Stats;
+import com.solyanka.registry.Mechanic;
+import com.solyanka.registry.MechanicRegistry;
+import com.solyanka.util.SolyankaText;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.text.Text;
+
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Команды администратора: {@code /solyanka ...} (ТЗ B3).
+ *
+ *  - {@code stats} — статистика бросков (всего, не-единичных, максимум/минимум,
+ *    разбивка по механикам и тирам);
+ *  - {@code roll <механика>} — тестовый бросок без применения;
+ *  - {@code toggle <механика> on|off} — включение/выключение на лету;
+ *  - {@code reload} — горячая перезагрузка {@code config/solyanka.toml};
+ *  - {@code preset <имя>} — переключение пресета (vanilla_off, balanced, chaos, apocalypse);
+ *  - {@code list} — список механик и их состояние.
+ */
+public final class SolyankaCommand {
+
+    private SolyankaCommand() {
+    }
+
+    public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
+        dispatcher.register(CommandManager.literal("solyanka")
+                .requires(source -> source.hasPermissionLevel(2))
+                .executes(ctx -> help(ctx.getSource()))
+                .then(CommandManager.literal("stats").executes(ctx -> stats(ctx.getSource())))
+                .then(CommandManager.literal("list").executes(ctx -> list(ctx.getSource())))
+                .then(CommandManager.literal("reload").executes(ctx -> reload(ctx.getSource())))
+                .then(CommandManager.literal("preset")
+                        .then(CommandManager.argument("name", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    for (String preset : SolyankaConfig.PRESETS) {
+                                        builder.suggest(preset);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> preset(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                .then(CommandManager.literal("force")
+                        .then(CommandManager.argument("mechanic", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    for (String id : MechanicRegistry.ids()) {
+                                        builder.suggest(id);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .then(CommandManager.literal("clear").executes(ctx ->
+                                        forceClear(ctx.getSource(), StringArgumentType.getString(ctx, "mechanic"))))
+                                .then(CommandManager.argument("value", DoubleArgumentType.doubleArg(0.01, 10000.0))
+                                        .executes(ctx -> force(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "mechanic"),
+                                                DoubleArgumentType.getDouble(ctx, "value"), 120))
+                                        .then(CommandManager.argument("seconds", IntegerArgumentType.integer(1, 3600))
+                                                .executes(ctx -> force(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "mechanic"),
+                                                        DoubleArgumentType.getDouble(ctx, "value"),
+                                                        IntegerArgumentType.getInteger(ctx, "seconds")))))))
+                .then(CommandManager.literal("forceclear").executes(ctx -> forceClearAll(ctx.getSource())))
+                .then(CommandManager.literal("roll")
+                        .then(CommandManager.argument("mechanic", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    for (String id : MechanicRegistry.ids()) {
+                                        builder.suggest(id);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> roll(ctx.getSource(), StringArgumentType.getString(ctx, "mechanic")))))
+                .then(CommandManager.literal("toggle")
+                        .then(CommandManager.argument("mechanic", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    for (String id : MechanicRegistry.ids()) {
+                                        builder.suggest(id);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .then(CommandManager.literal("on").executes(ctx ->
+                                        toggle(ctx.getSource(), StringArgumentType.getString(ctx, "mechanic"), true)))
+                                .then(CommandManager.literal("off").executes(ctx ->
+                                        toggle(ctx.getSource(), StringArgumentType.getString(ctx, "mechanic"), false))))));
+    }
+
+    private static int help(ServerCommandSource source) {
+        source.sendFeedback(() -> SolyankaText.of("§6Solyanka§7: stats | list | roll <механика> | toggle <механика> on|off | force <механика> <×> [сек] | forceclear | reload | preset <имя>"), false);
+        return 1;
+    }
+
+    private static int stats(ServerCommandSource source) {
+        Map<String, Long> perMechanic = Stats.perMechanic();
+        source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
+                "§6Solyanka §7— броски: §f%d§7, с иксами: §f%d§7, подавлено: §f%d§7, max §f%.2f§7, min §f%.2f",
+                Stats.total(), Stats.nonOne(), Stats.suppressed(), Stats.maxSeen(), Stats.minSeen())), false);
+        if (perMechanic.isEmpty()) {
+            source.sendFeedback(() -> SolyankaText.of("§7Пока нет данных по механикам."), false);
+            return 1;
+        }
+        StringBuilder builder = new StringBuilder("§7По механикам: ");
+        perMechanic.entrySet().stream()
+                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
+                .limit(12)
+                .forEach(entry -> builder.append("§f").append(entry.getKey()).append("§7=")
+                        .append(entry.getValue()).append(' '));
+        source.sendFeedback(() -> SolyankaText.of(builder.toString().trim()), false);
+        return 1;
+    }
+
+    private static int list(ServerCommandSource source) {
+        StringBuilder builder = new StringBuilder();
+        for (Mechanic mechanic : MechanicRegistry.all()) {
+            builder.append(mechanic.isEnabled() ? "§a" : "§c")
+                    .append(mechanic.id()).append(' ')
+                    .append(mechanic.configName().toLowerCase(Locale.ROOT)).append("§7; ");
+        }
+        source.sendFeedback(() -> SolyankaText.of(builder.toString().trim()), false);
+        return 1;
+    }
+
+    private static int reload(ServerCommandSource source) {
+        ConfigManager.reload();
+        ConfigManager.get().getBool("master");
+        source.sendFeedback(() -> SolyankaText.of("§aSolyanka: конфигурация перезагружена."), true);
+        return 1;
+    }
+
+    private static int preset(ServerCommandSource source, String name) {
+        String preset = name.toLowerCase(Locale.ROOT);
+        if (!SolyankaConfig.PRESETS.contains(preset)) {
+            source.sendError(Text.literal("Неизвестный пресет: " + name + ". Доступно: " + SolyankaConfig.PRESETS));
+            return 0;
+        }
+        SolyankaConfig config = ConfigManager.get();
+        switch (preset) {
+            case "vanilla_off" -> config.setRaw("master", false);
+            case "balanced" -> {
+                config.setRaw("master", true);
+                config.setRaw("multiplier.weights", "default_table");
+                config.setRaw("smartMobs.mode", "smart");
+                config.setRaw("enchant.maxEnchantLevel", 255);
+            }
+            case "chaos" -> {
+                config.setRaw("master", true);
+                config.setRaw("multiplier.weights", "chaos_table");
+                config.setRaw("smartMobs.mode", "smart");
+                config.setRaw("enchant.maxEnchantLevel", 1024);
+            }
+            case "apocalypse" -> {
+                config.setRaw("master", true);
+                config.setRaw("multiplier.weights", "apocalypse_table");
+                config.setRaw("smartMobs.mode", "apocalypse");
+                config.setRaw("enchant.maxEnchantLevel", 2048);
+            }
+            default -> {
+                return 0;
+            }
+        }
+        config.setRaw("preset", preset);
+        ConfigManager.save(config);
+        ConfigManager.reload();
+        source.sendFeedback(() -> SolyankaText.of("§aSolyanka: применён пресет §e" + preset), true);
+        return 1;
+    }
+
+    private static int roll(ServerCommandSource source, String mechanicId) {
+        Mechanic mechanic = MechanicRegistry.find(mechanicId.toUpperCase(Locale.ROOT)).orElse(null);
+        if (mechanic == null) {
+            mechanic = MechanicRegistry.byConfigName(mechanicId);
+        }
+        if (mechanic == null) {
+            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            return 0;
+        }
+        final Mechanic target = mechanic;
+        if (source.getPlayer() == null) {
+            final double value = MultiplierCore.basicRoll(target.id());
+            source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
+                    "§7Бросок §f%s§7: §f×%.2f", target.id(), value)), false);
+            return 1;
+        }
+        final double value = MultiplierCore.roll(source.getPlayer(), target.id());
+        source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
+                "§7Бросок §f%s§7: §f×%.2f", target.id(), value)), false);
+        return 1;
+    }
+
+    /** /solyanka force <механика> <значение> [секунды] — принудительный множитель для тестов. */
+    private static int force(ServerCommandSource source, String mechanicId, double value, int seconds) {
+        Mechanic mechanic = resolve(mechanicId);
+        if (mechanic == null) {
+            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            return 0;
+        }
+        if (source.getPlayer() == null) {
+            source.sendError(Text.literal("Команда доступна только игроку: множитель привязан к игроку."));
+            return 0;
+        }
+        MultiplierCore.force(source.getPlayer(), mechanic.id(), value, seconds * 20);
+        final Mechanic target = mechanic;
+        source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
+                "§aПринудительный множитель §f%s §a= §f×%.2f §aна §f%d§a с", target.id(), value, seconds)), true);
+        return 1;
+    }
+
+    /** /solyanka force <механика> clear */
+    private static int forceClear(ServerCommandSource source, String mechanicId) {
+        Mechanic mechanic = resolve(mechanicId);
+        if (mechanic == null) {
+            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            return 0;
+        }
+        if (source.getPlayer() == null) {
+            source.sendError(Text.literal("Команда доступна только игроку."));
+            return 0;
+        }
+        MultiplierCore.clearForce(source.getPlayer(), mechanic.id());
+        final Mechanic target = mechanic;
+        source.sendFeedback(() -> SolyankaText.of("§7Принудительный множитель снят: §f" + target.id()), true);
+        return 1;
+    }
+
+    /** /solyanka forceclear — снять все принудительные множители. */
+    private static int forceClearAll(ServerCommandSource source) {
+        if (source.getPlayer() == null) {
+            source.sendError(Text.literal("Команда доступна только игроку."));
+            return 0;
+        }
+        MultiplierCore.clearAllForces(source.getPlayer());
+        source.sendFeedback(() -> SolyankaText.of("§7Все принудительные множители сняты."), true);
+        return 1;
+    }
+
+    /** Поиск механики по ID или имени ключа конфигурации. */
+    private static Mechanic resolve(String mechanicId) {
+        Mechanic mechanic = MechanicRegistry.find(mechanicId.toUpperCase(Locale.ROOT)).orElse(null);
+        if (mechanic == null) {
+            mechanic = MechanicRegistry.byConfigName(mechanicId);
+        }
+        return mechanic;
+    }
+
+    private static int toggle(ServerCommandSource source, String mechanicId, boolean enabled) {
+        Mechanic mechanic = MechanicRegistry.find(mechanicId.toUpperCase(Locale.ROOT)).orElse(null);
+        if (mechanic == null) {
+            mechanic = MechanicRegistry.byConfigName(mechanicId);
+        }
+        if (mechanic == null) {
+            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            return 0;
+        }
+        mechanic.setRuntimeEnabled(enabled);
+        final Mechanic target = mechanic;
+        source.sendFeedback(() -> SolyankaText.of("§7Механика §f" + target.id() + (enabled ? " §aвключена" : " §cвыключена")), true);
+        return 1;
+    }
+
+    /** Пустой обработчик для команды без аргументов (используется в тестах). */
+    static int noop(CommandContext<ServerCommandSource> context) {
+        return 1;
+    }
+}

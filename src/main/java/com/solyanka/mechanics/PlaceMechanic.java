@@ -1,0 +1,134 @@
+package com.solyanka.mechanics;
+
+import com.solyanka.core.BlockOps;
+import com.solyanka.core.ItemHelper;
+import com.solyanka.core.RollContext;
+import com.solyanka.core.TickQueue;
+import com.solyanka.registry.AbstractMechanic;
+import com.solyanka.registry.trigger.BlockUseListener;
+import net.minecraft.block.BlockState;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * C-05 «Постановка блока».
+ *
+ *  m &gt; 1: из блоков в инвентаре достраивается линия/стена/куб до
+ *         N = clamp(round(m), 1, C05_maxBlocks) блоков; предметы реально
+ *         расходуются (в креативе — не расходуются).
+ *  m &lt; 1: блок не ставится с шансом (1 − m).
+ *
+ * Постройка выполняется в следующем тике, чтобы не менять мир внутри
+ * ванильного обработчика использования предмета.
+ */
+public final class PlaceMechanic extends AbstractMechanic implements BlockUseListener {
+
+    public PlaceMechanic() {
+        super("C-05", "C05_block_place");
+    }
+
+    @Override
+    public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
+                                   BlockHitResult hit, double m) {
+        if (m == 1.0 || !(stack.getItem() instanceof BlockItem blockItem)) {
+            return ActionResult.PASS;
+        }
+        if (m < 1.0) {
+            if (world.random.nextDouble() < 1.0 - m) {
+                // Блок не ставится, но рука «щёлкает» — как при неудачной установке.
+                return ActionResult.SUCCESS;
+            }
+            return ActionResult.PASS;
+        }
+        int maxBlocks = Math.max(1, cfgInt("mechanics.C05_maxBlocks"));
+        int available = player.getAbilities().creativeMode
+                ? maxBlocks
+                : ItemHelper.count(player, blockItem) - 1;
+        if (available < 1) {
+            return ActionResult.PASS;
+        }
+        int total = (int) Math.min(Math.min(Math.round(m) * 9L, maxBlocks), available);
+        if (total < 1) {
+            return ActionResult.PASS;
+        }
+        BlockPos origin = hit.getBlockPos().offset(hit.getSide());
+        Direction side = hit.getSide();
+        TickQueue.submit(() -> RollContext.runInternal(
+                () -> build(world, player, origin, side, blockItem, total)));
+        return ActionResult.PASS;
+    }
+
+    /**
+     * Достраивает куб/стену от только что установленного блока.
+     * Сторона роста зависит от грани, по которой кликнули: по вертикали
+     * получается «столб», по горизонтали — стена.
+     */
+    private void build(ServerWorld world, ServerPlayerEntity player, BlockPos origin, Direction side,
+                       BlockItem blockItem, int total) {
+        BlockState existing = world.getBlockState(origin);
+        if (existing.getBlock() != blockItem.getBlock()) {
+            // Ванильная установка не состоялась (приват, чужой регион, отмена) — ничего не строим.
+            return;
+        }
+        BlockState state = blockItem.getBlock().getDefaultState();
+        int extent = (int) Math.max(1, Math.min(16, Math.round(Math.cbrt(total))));
+        List<BlockPos> targets = new ArrayList<>(total);
+        Direction.Axis normal = side.getAxis();
+        Direction.Axis axisA;
+        Direction.Axis axisB;
+        if (normal == Direction.Axis.Y) {
+            axisA = Direction.Axis.X;
+            axisB = Direction.Axis.Z;
+        } else if (normal == Direction.Axis.X) {
+            axisA = Direction.Axis.Y;
+            axisB = Direction.Axis.Z;
+        } else {
+            axisA = Direction.Axis.X;
+            axisB = Direction.Axis.Y;
+        }
+        outer:
+        for (int d = 0; d < extent; d++) {
+            for (int i = 0; i < extent; i++) {
+                for (int j = 0; j < extent; j++) {
+                    targets.add(offset(origin, normal, axisA, axisB, d, i, j));
+                    if (targets.size() >= total) {
+                        break outer;
+                    }
+                }
+            }
+        }
+        for (BlockPos pos : targets) {
+            if (!BlockOps.canModify(world, player, pos) || !world.getBlockState(pos).isAir()) {
+                continue;
+            }
+            if (!player.getAbilities().creativeMode && ItemHelper.consume(player, blockItem, 1) <= 0) {
+                break;
+            }
+            BlockOps.placeBlock(world, player, pos, state);
+        }
+    }
+
+    /** Смещение по трём осям: d — вдоль нормали, i/j — в плоскости грани. */
+    private static BlockPos offset(BlockPos origin, Direction.Axis normal, Direction.Axis axisA,
+                                   Direction.Axis axisB, int d, int i, int j) {
+        return origin.add(component(normal, d)).add(component(axisA, i)).add(component(axisB, j));
+    }
+
+    private static BlockPos component(Direction.Axis axis, int value) {
+        return switch (axis) {
+            case X -> new BlockPos(value, 0, 0);
+            case Y -> new BlockPos(0, value, 0);
+            case Z -> new BlockPos(0, 0, value);
+        };
+    }
+}

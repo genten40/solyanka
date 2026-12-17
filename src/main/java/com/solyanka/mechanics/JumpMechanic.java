@@ -1,0 +1,54 @@
+package com.solyanka.mechanics;
+
+import com.solyanka.core.PlayerState;
+import com.solyanka.registry.AbstractMechanic;
+import com.solyanka.registry.trigger.PlayerTickListener;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * C-27 «Прыжок».
+ *
+ * При m &gt; 1 высота прыжка умножается на m (скорость растёт как √m,
+ * с физическим капом) и автоматически выдаётся Slow Falling.
+ * При m &lt; 1 прыжок становится ниже.
+ */
+public final class JumpMechanic extends AbstractMechanic implements PlayerTickListener {
+
+    /** Максимальная вертикальная скорость прыжка (м/тик). */
+    private static final double MAX_JUMP_VELOCITY = 2.0;
+
+    public JumpMechanic() {
+        super("C-27", "C27_jump");
+    }
+
+    @Override
+    public void onPlayerTick(ServerPlayerEntity player) {
+        boolean onGround = player.isOnGround();
+        boolean wasOnGround = PlayerState.get(player, "C27_ground") > 0.5;
+        PlayerState.set(player, "C27_ground", onGround ? 1.0 : 0.0, 5);
+        if (onGround || !wasOnGround) {
+            return;
+        }
+        Vec3d velocity = player.getVelocity();
+        if (velocity.y <= 0.05) {
+            return;
+        }
+        double m = roll(player);
+        if (m == 1.0) {
+            return;
+        }
+        if (m > 1.0) {
+            double factor = Math.sqrt(Math.min(m, 16.0));
+            player.setVelocity(velocity.x, Math.min(velocity.y * factor, MAX_JUMP_VELOCITY), velocity.z);
+            player.velocityModified = true;
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 200, 0,
+                    false, true, true));
+        } else {
+            player.setVelocity(velocity.x, velocity.y * Math.max(m, 0.15), velocity.z);
+            player.velocityModified = true;
+        }
+    }
+}

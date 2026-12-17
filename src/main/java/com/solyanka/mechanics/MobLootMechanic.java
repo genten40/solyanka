@@ -1,0 +1,24 @@
+package com.solyanka.mechanics;
+
+import com.solyanka.registry.AbstractMechanic;
+import com.solyanka.registry.trigger.DropListener;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+/**
+ * C-08 «Лут с мобов»: количество выпадающих предметов умножается на m
+ * (кап 1024, агрегация в стаки выполняется в {@code LootScale}).
+ */
+public final class MobLootMechanic extends AbstractMechanic implements DropListener {
+
+    public MobLootMechanic() {
+        super("C-08", "C08_mob_loot");
+    }
+
+    @Override
+    public double scaleDrop(ServerPlayerEntity player, Source source, double m) {
+        if (source != Source.MOB || m == 1.0) {
+            return 1.0;
+        }
+        return Math.min(m, 1024.0);
+    }
+}

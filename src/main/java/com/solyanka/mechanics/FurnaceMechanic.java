@@ -1,0 +1,51 @@
+package com.solyanka.mechanics;
+
+import com.solyanka.core.FurnaceAccelerator;
+import com.solyanka.registry.AbstractMechanic;
+import com.solyanka.registry.trigger.FurnaceListener;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * C-15 «Печка и варочная стойка».
+ *
+ * При заборе результата процесс ускоряется: {@link FurnaceAccelerator}
+ * «подкручивает» прогресс плавки/варки в этом блоке на несколько секунд.
+ * Множитель ускорения растёт логарифмически, чтобы 10000× не превращались
+ * в мгновенную плавку всего содержимого.
+ */
+public final class FurnaceMechanic extends AbstractMechanic implements FurnaceListener {
+
+    public FurnaceMechanic() {
+        super("C-15", "C15_furnace");
+    }
+
+    @Override
+    public void onFurnaceTake(ServerPlayerEntity player, Inventory furnace, double m) {
+        accelerate(furnace, m);
+    }
+
+    @Override
+    public void onBrewingTake(ServerPlayerEntity player, Inventory stand, double m) {
+        accelerate(stand, m);
+    }
+
+    private void accelerate(Inventory inventory, double m) {
+        if (m <= 1.0) {
+            return;
+        }
+        if (!(inventory instanceof BlockEntity blockEntity)) {
+            return;
+        }
+        if (!(blockEntity.getWorld() instanceof ServerWorld world)) {
+            return;
+        }
+        BlockPos pos = blockEntity.getPos();
+        int ticks = Math.max(20, Math.min(1200, cfgInt("mechanics.C15_maxAccelerationTicks")));
+        int factor = (int) Math.min(Math.max(2, Math.round(Math.log(m) / Math.log(2.0)) + 1), 16);
+        FurnaceAccelerator.boost(world, pos, factor, ticks);
+    }
+}
