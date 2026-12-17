@@ -8,6 +8,8 @@
 - **Архитектура:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **Чек-лист приёмки:** [`ACCEPTANCE.md`](ACCEPTANCE.md)
 - **Ручные тесты:** [`TESTPLAN.md`](TESTPLAN.md)
+- **Проверка «с нуля», простыми шагами:** [`КАК-ПРОВЕРИТЬ.md`](КАК-ПРОВЕРИТЬ.md)
+- **Скачать готовый jar:** [Releases](https://github.com/genten40/solyanka/releases/latest)
 
 ## Что делает мод
 
