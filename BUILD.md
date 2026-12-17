@@ -93,6 +93,8 @@ rcon.port=25575
 /solyanka list                      # список механик и их состояние
 /solyanka roll C-01                 # тестовый бросок
 /solyanka toggle C-14 on|off        # включение/выключение на лету
+/solyanka force C-01 1000 60        # принудительный множитель ×1000 на 60 с (для тестов)
+/solyanka forceclear                # снять все принудительные множители
 /solyanka reload                    # перезагрузка config/solyanka.toml
 /solyanka preset chaos              # пресет: vanilla_off|balanced|chaos|apocalypse
 ```

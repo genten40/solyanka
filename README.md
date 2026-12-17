@@ -7,6 +7,7 @@
 - **Сборка:** [`BUILD.md`](BUILD.md)
 - **Архитектура:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **Чек-лист приёмки:** [`ACCEPTANCE.md`](ACCEPTANCE.md)
+- **Ручные тесты:** [`TESTPLAN.md`](TESTPLAN.md)
 
 ## Что делает мод
 
