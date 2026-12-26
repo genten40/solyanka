@@ -1,5 +1,36 @@
 # Solyanka — архитектурный план (рабочий документ)
 
+## Модульная архитектура (1.1.0)
+
+Пять артефактов из одной кодовой базы:
+
+```
+                  ┌──────────────────────────┐
+                  │ solyanka-core            │
+                  │ config, registry,        │
+                  │ MultiplierCore, Stats,   │
+                  │ command, events, api     │
+                  └────┬───────┬───────┬─────┘
+        (entrypoint "solyanka" в fabric.mod.json каждого модуля)
+      ┌──────────────┼───────┼───────┼──────────────┐
+ multipliers      enchant  mobs   arrows
+ 31 механика    A + 3 мех.  E      F + C-18
+ 15 миксинов    10 миксинов 4      2
+```
+
+- ядро при старте спрашивает у Fabric список точек входа `solyanka`
+  (`FabricLoader#getEntrypoints`) и вызывает `SolyankaModule#onInitialize()`;
+- модуль передаёт себя и свои механики в `ModuleRegistry.register(...)`, тот
+  регистрирует механики в общем `MechanicRegistry` с привязкой к модулю;
+- тик сервера рассылает `ModuleRegistry.tick(world)` только включённым модулям;
+- отсутствующий jar = отсутствующий модуль: ядро работает без него, потому что
+  все проверки идут через реестр механик;
+- выключатель `module.<id>` в конфиге + `/solyanka module <id> on|off` гасят
+  механики модуля на лету.
+
+Сборка: один проход compile+remap (иначе Loom в подпроектах отдаёт jar с
+неремапнутыми методами), затем `tools/split_jars.py` режет результат на 5 модов.
+
 ## Метаданные
 - Mod ID: `solyanka`, Minecraft 1.20.1, Fabric Loader 0.16.14, Fabric API 0.92.13+1.20.1
 - Yarn 1.20.1+build.10, Java 17, Loom 1.7.4, Gradle 8.10.2

@@ -165,6 +165,20 @@
 
 ---
 
+## Разделение на моды (1.1.0)
+
+| Артефакт | Механики | Миксины | Проверено в CI |
+|---|---|---|---|
+| `solyanka-core` | — (каркас) | 2 аксессора | загрузка, конфиг, 35 механик в реестре, команды |
+| `solyanka-multipliers` | 31 (C-01…C-35) | 15 | миксины применяются, `/solyanka roll C-01`, `force` через фейкигрока |
+| `solyanka-enchant` | 3 (C-24, C-25, C-33) | 10 + client | миксины применяются без ошибок |
+| `solyanka-mobs` | 0 (логика в тике) | 4 | `module mobs off|on`, тик мозга |
+| `solyanka-arrows` | 1 (C-18) | 2 | C-18 в реестре, миксины применяются |
+
+Классы, миксины и `fabric.mod.json` раскладываются по пяти jar задачей
+`splitJars` (`tools/split_jars.py`); она же падает, если хотя бы один класс
+не распределён.
+
 ## Автоматическая приёмка (GitHub Actions)
 
 Что проверяется без участия человека — workflow [`smoke`](.github/workflows/smoke.yml)
@@ -187,7 +201,9 @@
 | **Принудительный множитель для игрока** | Carpet-фейкигрок: `/execute as Bot run solyanka force C-01 5.0 60` → `×5.00 на 60 с` |
 | Статистика по игроку | `/execute as Bot run solyanka stats` → счётчики по механикам |
 | Снятие множителей | `/execute as Bot run solyanka forceclear` → «Все принудительные множители сняты» |
-| Сборка на чистой машине | `./gradlew build` на ubuntu-latest — success |
+| Сборка на чистой машине | `./gradlew build` → 5 jar в `build/jars/` на ubuntu-latest — success |
+| Модули | `/solyanka modules` → multipliers, enchant, mobs, arrows |
+| Выключение модуля | `/solyanka module mobs off` / `on` |
 
 Что остаётся за человеком (нужен игровой клиент или второй игрок):
 
