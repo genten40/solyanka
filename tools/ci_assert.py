@@ -89,6 +89,20 @@ def main() -> int:
         check(f"/solyanka {key}: корректный отказ без игрока",
               "игрок" in out.lower(), out[:200])
 
+    # --- команды с реальным (фейковым) игроком через Carpet ---
+    bot = smoke.get("player Bot spawn", "")
+    check("фейковый игрок создан (Carpet)", "Bot" in bot and "Unknown" not in bot, bot[:200])
+
+    fbot = smoke.get("execute as Bot run solyanka force C-01 5.0 60", "")
+    check("/solyanka force работает для игрока",
+          "Принудительный множитель" in fbot, fbot[:200])
+
+    sbot = smoke.get("execute as Bot run solyanka stats", "")
+    check("/solyanka stats работает для игрока", "броски" in sbot, sbot[:200])
+
+    cbot = smoke.get("execute as Bot run solyanka forceclear", "")
+    check("/solyanka forceclear работает для игрока", "сняты" in cbot, cbot[:200])
+
     # --- итог ---------------------------------------------------------------
     print(f"\nПРОЙДЕНО: {len(passed)}")
     for item in passed:

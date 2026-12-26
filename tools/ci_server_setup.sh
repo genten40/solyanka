@@ -24,6 +24,13 @@ FAPI=$(curl -fsSL -H "User-Agent: solyanka-ci" \
 echo "    $FAPI"
 curl -fsSL -H "User-Agent: solyanka-ci" -o server/mods/fabric-api.jar "$FAPI"
 
+echo "==> Скачиваю Carpet (фейковый игрок для проверки команд, привязанных к игроку)"
+CARPET=$(curl -fsSL -H "User-Agent: solyanka-ci" \
+  'https://api.modrinth.com/v2/project/carpet/version?game_versions=%5B%221.20.1%22%5D&loaders=%5B%22fabric%22%5D' \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)[0]["files"][0]["url"])')
+echo "    $CARPET"
+curl -fsSL -H "User-Agent: solyanka-ci" -o server/mods/carpet.jar "$CARPET"
+
 echo "==> Копирую собранный мод"
 JAR=$(ls build/libs/solyanka-*.jar | grep -v sources | head -1)
 cp "$JAR" server/mods/

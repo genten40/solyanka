@@ -46,6 +46,12 @@ jobs:
             "solyanka roll C-01" \
             "solyanka force C-01 5.0 60" \
             "solyanka forceclear" \
+            "carpet commandPlayer true" \
+            "player Bot spawn" \
+            "execute as Bot run solyanka force C-01 5.0 60" \
+            "execute as Bot run solyanka stats" \
+            "execute as Bot run solyanka forceclear" \
+            "player Bot kill" \
             | tee smoke.txt
 
       - name: Проверка результата
