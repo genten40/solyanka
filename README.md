@@ -3,9 +3,23 @@
 
 # Solyanka
 
-Мод для **Minecraft 1.20.1 (Fabric)**, реализующий ТЗ «Иксы»:
-систему случайных множителей (`×0.01 … ×10000`), снятие лимитов зачарований и наковальни,
-35 игровых механик, умных мобов и особые стрелы.
+Набор модов для **Minecraft 1.20.1 (Fabric)**, реализующий ТЗ «Иксы»:
+система случайных множителей (`×0.01 … ×10000`), снятие лимитов зачарований и наковальни,
+35 игровых механик, умные мобы и особые стрелы.
+
+С версии **1.1.0** проект разделён на **ядро + 4 независимых мода** — можно ставить
+любой набор (ядро обязательно):
+
+| Файл | Что даёт | Зависимости |
+|---|---|---|
+| `solyanka-core-1.1.0.jar` | каркас: конфиг, реестр механик, ядро множителей, статистика, команды, события | Fabric API |
+| `solyanka-multipliers-1.1.0.jar` | **иксы**: 31 механика C-01…C-35 (копание, дроп, урон, плавка, крафт, зелья, торговля…) | core |
+| `solyanka-enchant-1.1.0.jar` | **зачарования**: модуль A целиком + C-24, C-25, C-33 | core |
+| `solyanka-mobs-1.1.0.jar` | **умные мобы**: модуль E (память, тактики, варианты зомби, паутина, кража кровати) | core |
+| `solyanka-arrows-1.1.0.jar` | **стрелы**: модуль F + C-18 (залп, самонаведение, взрыв) | core |
+
+Каждый модуль подключает свои миксины сам: не поставили модуль — в игре нет ни одной
+его правки ванильных классов. Выключить модуль, не удаляя файл: `/solyanka module mobs off`.
 
 - **Сборка:** [`BUILD.md`](BUILD.md)
 - **Архитектура:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
@@ -28,33 +42,46 @@
 ## Структура проекта
 
 ```
-src/main/java/com/solyanka/
-├── SolyankaMod.java            точка входа: конфиг → механики → события → команды
-├── command/                    /solyanka stats|list|roll|toggle|reload|preset
-├── config/                     SolyankaConfig (модель), ConfigManager (toml, hot reload)
-├── core/                       ядро: множители, очередь тиков, TPS-Guard, дроп, состояния игрока
-├── enchant/                    EnchantLimits — капы, режимы, имена чар
-├── events/                     FabricEvents (Fabric API → хуки), MechanicHooks (диспетчер)
-├── mechanics/                  35 классов механик C-01 … C-35
-├── mixin/                      внедрения в ванильные классы (только Inject/Redirect/аксессоры)
-├── net/                        канал solyanka:multiplier (Actionbar)
-├── registry/                   Mechanic, AbstractMechanic, MechanicRegistry, MechanicBootstrap
-│   └── trigger/                17 интерфейсов-триггеров (MiningListener, DropListener, …)
-├── smart/                      SmartBrain, ZombieVariants, SkeletonMeleeGoal (модуль E)
-└── util/                       текстовые помощники
-src/main/resources/
-├── fabric.mod.json
-├── solyanka.mixins.json
-└── assets/solyanka/lang/ru_ru.json
+core/            solyanka-core            (id: solyanka)
+├── api/         SolyankaModule, ModuleRegistry — контракт модулей
+├── command/     /solyanka stats|list|modules|module|roll|toggle|force|forceclear|reload|preset
+├── config/      SolyankaConfig (все ключи, включая 35 механик), ConfigManager (toml, hot reload)
+├── core/        множители, состояния игрока, очередь тиков, TPS-Guard, дроп, контексты
+├── events/      FabricEvents (Fabric API → хуки), MechanicHooks (диспетчер по ID механики)
+├── mixin/       аксессоры печи/варочной стойки (нужны ядру)
+├── net/         канал solyanka:multiplier (Actionbar)
+├── registry/    Mechanic, AbstractMechanic, MechanicRegistry (+ привязка к модулю)
+└── util/
+multipliers/     solyanka-multipliers     (id: solyanka_multipliers)
+├── mechanics/   31 механика множителей
+└── mixin/       15 внедрений (копание, дроп, урон, печи, зелья, TNT, торговля, овцы…)
+enchant/         solyanka-enchant         (id: solyanka_enchant)
+├── enchant/     EnchantLimits
+├── mechanics/   C-24, C-25, C-33
+└── mixin/       10 внедрений (стол, наковальня, точило, ItemStack, Quick Charge) + client/AnvilScreen
+mobs/            solyanka-mobs            (id: solyanka_mobs)
+├── smart/       SmartBrain, ZombieVariants, SkeletonMeleeGoal
+└── mixin/       4 внедрения (скелет, зомби, MeleeAttackGoal, MobEntity)
+arrows/          solyanka-arrows          (id: solyanka_arrows)
+├── mechanics/   C-18
+└── mixin/       2 внедрения (ArrowEntity, ArrowEntitySpawn)
 ```
+
+Каждый подпроект — отдельный Loom-мод со своим `fabric.mod.json` и своим
+mixin-конфигом; зависимость от ядра — `modImplementation project(':core')`.
 
 ### Как добавить свою механику
 
-1. Создать класс в `mechanics/`, наследующий `AbstractMechanic`, и реализовать нужный
-   триггер-интерфейс из `registry/trigger/` (например `MiningListener`).
-2. Зарегистрировать его одной строкой в `registry/MechanicBootstrap#registerAll`.
-3. Добавить ключ `mechanics.<Имя>` в `config/SolyankaConfig#defaults` — он же станет
+1. Создать класс в `multipliers/mechanics/` (или в своём модуле), наследующий
+   `AbstractMechanic`, и реализовать нужный триггер-интерфейс из `registry/trigger/`.
+2. Добавить его одной строкой в `List.of(...)` внутри `onInitialize()` модуля
+   (`MultipliersModule`, `EnchantModule`, …).
+3. Добавить ключ `mechanics.<Имя>` в `core/config/SolyankaConfig#defaults` — он же станет
    переключателем в конфиге и в `/solyanka toggle`.
+
+Новый модуль = новый подпроект с `fabric.mod.json`, точкой входа `"solyanka"` и классом,
+реализующим `com.solyanka.api.SolyankaModule` (регистрация через
+`ModuleRegistry.register(this, List.of(...))`). Ядро найдёт его само.
 
 Больше ничего менять не нужно: бросок множителя, уведомление в Actionbar, проверка
 включённости и запрет рекурсии выполняются в `AbstractMechanic` / `MechanicHooks`.
@@ -66,6 +93,21 @@ src/main/resources/
 - все действия — только в загруженных чанках, без принудительной загрузки;
 - умный ИИ — не более 3 мс на тик с учётом `TPS-Guard` (при TPS < 18 бюджеты снижаются);
 - уважаются `mobGriefing`, spawn protection и приваты сервера (`core/BlockOps#canModify`).
+
+## Команды
+
+```
+/solyanka stats                     статистика бросков (всего / с иксами / подавлено / max / min)
+/solyanka list                     35 механик с состоянием
+/solyanka modules                  модули: включён/выключен, число механик
+/solyanka module <имя> on|off      выключить модуль целиком (multipliers|enchant|mobs|arrows)
+/solyanka roll <механика>          сделать бросок вручную
+/solyanka toggle <механика> on|off включить/выключить механику
+/solyanka force <механика> <×> [сек]  принудительный множитель (для тестов)
+/solyanka forceclear              снять все принудительные множители
+/solyanka reload                   перечитать конфиг
+/solyanka preset vanilla_off|balanced|chaos|apocalypse
+```
 
 ## Лицензия
 
