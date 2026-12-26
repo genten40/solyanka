@@ -77,8 +77,13 @@ def main() -> int:
     reload_out = smoke.get("solyanka reload", "")
     check("/solyanka reload перечитывает конфиг", "перезагруж" in reload_out, reload_out[:200])
 
+    # /solyanka roll работает и из консоли (без привязки к игроку)
+    roll_out = smoke.get("solyanka roll C-01", "")
+    check("/solyanka roll C-01 выдаёт множитель",
+          "Бросок" in roll_out and "×" in roll_out, roll_out[:200])
+
     # команды, привязанные к игроку: из консоли должен быть понятный отказ
-    for cmd, key in (("solyanka roll C-01", "roll"), ("solyanka force C-01 5.0 60", "force"),
+    for cmd, key in (("solyanka force C-01 5.0 60", "force"),
                      ("solyanka forceclear", "forceclear")):
         out = smoke.get(cmd, "")
         check(f"/solyanka {key}: корректный отказ без игрока",

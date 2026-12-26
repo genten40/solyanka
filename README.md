@@ -1,3 +1,6 @@
+![build](https://github.com/genten40/solyanka/actions/workflows/build.yml/badge.svg)
+![smoke](https://github.com/genten40/solyanka/actions/workflows/smoke.yml/badge.svg)
+
 # Solyanka
 
 Мод для **Minecraft 1.20.1 (Fabric)**, реализующий ТЗ «Иксы»:
