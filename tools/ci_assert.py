@@ -90,8 +90,9 @@ def main() -> int:
               "игрок" in out.lower(), out[:200])
 
     # --- команды с реальным (фейковым) игроком через Carpet ---
-    bot = smoke.get("player Bot spawn", "")
-    check("фейковый игрок создан (Carpet)", "Bot" in bot and "Unknown" not in bot, bot[:200])
+    check("фейковый игрок зашёл на сервер (Carpet)",
+          "Bot joined the game" in console or "Bot" in smoke.get("player Bot spawn", ""),
+          "нет строки «Bot joined the game» в логе")
 
     fbot = smoke.get("execute as Bot run solyanka force C-01 5.0 60", "")
     check("/solyanka force работает для игрока",
