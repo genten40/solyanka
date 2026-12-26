@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.solyanka.mixin",
   "compatibilityLevel": "JAVA_17",
+  "refmap": "solyanka-refmap.json",
   "mixins": [
     "AnvilScreenHandlerMixin",
     "CrossbowItemMixin",
@@ -15,10 +16,10 @@
     "ItemStackMixin",
     "QuickChargeEnchantmentMixin"
   ],
-  "injectors": {
-    "defaultRequire": 1
-  },
   "client": [
     "client.AnvilScreenMixin"
-  ]
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

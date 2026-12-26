@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Сборка ядра и четырёх модулей: пять jar в */build/libs/.
+# Сборка: общий compile+remap, затем нарезка на 5 модов в build/jars/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GRADLE=${GRADLE:-./gradlew}
 $GRADLE build "$@"
-ls -1 */build/libs/*.jar
+ls -1 build/jars/*.jar

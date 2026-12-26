@@ -10,7 +10,7 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "solyanka": [
+    "main": [
       "com.solyanka.SolyankaMod"
     ]
   },

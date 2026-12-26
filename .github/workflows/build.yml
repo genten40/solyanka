@@ -28,7 +28,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: solyanka-jars
-          path: '*/build/libs/*.jar'
+          path: 'build/jars/*.jar'
           if-no-files-found: error
 
   release:
@@ -47,4 +47,4 @@ jobs:
       - run: ./gradlew build --no-daemon
       - uses: softprops/action-gh-release@v2
         with:
-          files: '*/build/libs/*.jar'
+          files: 'build/jars/*.jar'

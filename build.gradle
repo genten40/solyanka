@@ -1,48 +1,103 @@
 plugins {
-    id 'fabric-loom' version '1.7.4' apply false
+    id 'fabric-loom' version '1.7.4'
+    id 'java'
 }
 
-subprojects {
-    apply plugin: 'java'
-    apply plugin: 'fabric-loom'
+version = project.mod_version
+group = project.maven_group
 
-    group = project.maven_group
-    version = project.mod_version
-    base {
-        archivesName = project.archives_base_name
-    }
+base {
+    // Имя общего (неразделённого) артефакта; из него затем нарезаются 5 модов.
+    archivesName = 'solyanka'
+}
 
-    repositories {
-        mavenCentral()
-    }
+repositories {
+    mavenCentral()
+}
 
-    dependencies {
-        minecraft "com.mojang:minecraft:${project.minecraft_version}"
-        mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    }
-
-    processResources {
-        inputs.property 'version', project.version
-        filesMatching('fabric.mod.json') {
-            expand 'version': project.version
+// Все пять модулей компилируются вместе (одна правильная ремап-операция),
+// а затем задача splitJars нарезает из общего jar пять самостоятельных модов.
+sourceSets {
+    main {
+        java {
+            srcDirs = [
+                    'core/src/main/java',
+                    'multipliers/src/main/java',
+                    'enchant/src/main/java',
+                    'mobs/src/main/java',
+                    'arrows/src/main/java'
+            ]
+        }
+        resources {
+            srcDirs = [
+                    'core/src/main/resources',
+                    'multipliers/src/main/resources',
+                    'enchant/src/main/resources',
+                    'mobs/src/main/resources',
+                    'arrows/src/main/resources'
+            ]
         }
     }
+}
 
-    tasks.withType(JavaCompile).configureEach {
-        it.options.release = 17
-        it.options.encoding = 'UTF-8'
-    }
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
 
-    java {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('solyanka-modules/*.json') {
+        expand 'version': project.version
     }
+}
 
-    jar {
-        from(rootProject.file('LICENSE')) {
-            rename { "${it}_${project.base.archivesName.get()}" }
-        }
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+jar {
+    from('LICENSE') {
+        rename { "${it}_solyanka" }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Нарезка на самостоятельные моды: ядро + 4 модуля
+// ---------------------------------------------------------------------------
+def outDir = layout.buildDirectory.dir('jars')
+
+tasks.register('splitJars') {
+    group = 'build'
+    description = 'Нарезает собранный jar на solyanka-core и 4 модуля'
+    dependsOn tasks.named('remapJar')
+
+    def remappedJar = tasks.named('remapJar').flatMap { it.archiveFile }
+    def version = project.version.toString()
+    inputs.file(remappedJar)
+    outputs.dir(outDir)
+
+    doLast {
+        def python = System.getenv('PYTHON') ?: 'python3'
+        def script = rootProject.file('tools/split_jars.py')
+        def result = providers.exec {
+            commandLine python, '-X', 'utf8', script.absolutePath,
+                    remappedJar.get().asFile.absolutePath,
+                    outDir.get().asFile.absolutePath,
+                    version
+        }.standardOutput.asText.get()
+        logger.lifecycle(result.trim())
+    }
+}
+
+tasks.named('build') {
+    dependsOn tasks.named('splitJars')
 }
