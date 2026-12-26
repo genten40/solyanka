@@ -35,3 +35,6 @@ Thumbs.db
 *.orig
 *.rej
 smoke*.log
+
+# CI-сервер (создаётся workflow smoke)
+server/

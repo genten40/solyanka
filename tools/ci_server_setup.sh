@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Готовит сервер Fabric 1.20.1 с модом Solyanka для прогона smoke-теста в CI.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+mkdir -p server/mods
+
+echo "==> Определяю актуальную версию Fabric Loader для 1.20.1"
+LOADER=$(curl -fsSL -H "User-Agent: solyanka-ci" \
+  https://meta.fabricmc.net/v2/versions/loader/1.20.1 \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)[0]["loader"]["version"])')
+echo "    loader=$LOADER"
+
+echo "==> Скачиваю fabric-server"
+curl -fsSL -H "User-Agent: solyanka-ci" \
+  -o server/server.jar \
+  "https://meta.fabricmc.net/v2/versions/loader/1.20.1/${LOADER}/1.0.1/server/jar"
+ls -l server/server.jar
+
+echo "==> Скачиваю Fabric API для 1.20.1 с Modrinth"
+FAPI=$(curl -fsSL -H "User-Agent: solyanka-ci" \
+  'https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%221.20.1%22%5D&loaders=%5B%22fabric%22%5D' \
+  | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d[0]["files"][0]["url"])')
+echo "    $FAPI"
+curl -fsSL -H "User-Agent: solyanka-ci" -o server/mods/fabric-api.jar "$FAPI"
+
+echo "==> Копирую собранный мод"
+JAR=$(ls build/libs/solyanka-*.jar | grep -v sources | head -1)
+cp "$JAR" server/mods/
+ls -l server/mods
+
+echo "eula=true" > server/eula.txt
+cat > server/server.properties <<'EOF'
+enable-rcon=true
+rcon.port=25575
+rcon.password=solyanka
+online-mode=false
+level-type=flat
+level-name=world
+gamemode=creative
+difficulty=peaceful
+spawn-protection=0
+max-tick-time=-1
+view-distance=4
+simulation-distance=4
+sync-chunk-writes=false
+enable-command-block=true
+EOF
+
+echo "==> Готово: server/ с модом и Fabric API"

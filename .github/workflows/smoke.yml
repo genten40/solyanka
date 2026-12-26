@@ -1,0 +1,63 @@
+name: smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - 'build.gradle'
+      - 'tools/**'
+      - '.github/workflows/smoke.yml'
+
+jobs:
+  server-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Сборка мода
+        run: ./gradlew build --no-daemon
+
+      - name: Сервер Fabric 1.20.1 + мод
+        run: bash tools/ci_server_setup.sh
+
+      - name: Запуск сервера
+        run: bash tools/ci_run_server.sh
+
+      - name: RCON smoke
+        run: |
+          python3 tools/rcon_smoke.py \
+            "solyanka list" \
+            "solyanka stats" \
+            "solyanka toggle C-14 on" \
+            "solyanka preset chaos" \
+            "solyanka reload" \
+            "solyanka roll C-01" \
+            "solyanka force C-01 5.0 60" \
+            "solyanka forceclear" \
+            | tee smoke.txt
+
+      - name: Проверка результата
+        run: python3 tools/ci_assert.py
+
+      - name: Логи
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs
+          path: |
+            smoke.txt
+            server/console.log
+            server/config/solyanka.toml
+          if-no-files-found: warn
