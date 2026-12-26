@@ -1,0 +1,6 @@
+base {
+    archivesName = "solyanka-enchant"
+}
+dependencies {
+    modImplementation project(path: ':core', configuration: 'namedElements')
+}

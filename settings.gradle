@@ -7,6 +7,21 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+    resolutionStrategy {
+        eachPlugin {
+            // В офлайн-сборке нет marker-артефакта плагина — резолвим сам модуль Loom.
+            if (requested.id.id == 'fabric-loom') {
+                useModule("net.fabricmc:fabric-loom:${requested.version}")
+            }
+        }
+    }
 }
 
 rootProject.name = 'solyanka'
+
+// Ядро (обязательно) + четыре независимых мода
+include 'core'
+include 'multipliers'
+include 'enchant'
+include 'mobs'
+include 'arrows'

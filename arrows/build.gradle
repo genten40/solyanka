@@ -1,0 +1,6 @@
+base {
+    archivesName = "solyanka-arrows"
+}
+dependencies {
+    modImplementation project(path: ':core', configuration: 'namedElements')
+}

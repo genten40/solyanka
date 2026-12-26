@@ -38,3 +38,7 @@ smoke*.log
 
 # CI-сервер (создаётся workflow smoke)
 server/
+
+# dev-артефакты подпроектов
+*/build/
+devlibs/

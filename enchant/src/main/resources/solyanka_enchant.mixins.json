@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.solyanka.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AnvilScreenHandlerMixin",
+    "CrossbowItemMixin",
+    "EnchantmentHelperMixin",
+    "EnchantmentMixin",
+    "EnchantmentScreenHandlerMixin",
+    "ExperienceOrbSpawnMixin",
+    "ForgingScreenHandlerAccessor",
+    "GrindstoneSlotMixin",
+    "ItemStackMixin",
+    "QuickChargeEnchantmentMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "client.AnvilScreenMixin"
+  ]
+}

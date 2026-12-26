@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.solyanka.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AnimalEntityMixin",
+    "BlockMixin",
+    "BrewingPotionSlotMixin",
+    "CraftingResultSlotMixin",
+    "EntityMixin",
+    "ExperienceOrbEntityMixin",
+    "ExplosionMixin",
+    "FishingBobberEntityMixin",
+    "FurnaceOutputSlotMixin",
+    "HungerManagerMixin",
+    "LivingEntityMixin",
+    "PlayerEntityMixin",
+    "SheepEntityMixin",
+    "TntEntityMixin",
+    "TradeOutputSlotMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

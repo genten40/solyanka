@@ -64,6 +64,10 @@ def main() -> int:
     check(f"/solyanka list отдаёт 35 механик (найдено {len(ids)})", len(ids) >= 35,
           listing[:200])
 
+    modules = smoke.get("solyanka modules", "")
+    for mod in ("multipliers", "enchant", "mobs", "arrows"):
+        check(f"модуль {mod} загружен", mod in modules, modules[:300])
+
     stats = smoke.get("solyanka stats", "")
     check("/solyanka stats отвечает", "броски" in stats, stats[:200])
 
@@ -88,6 +92,13 @@ def main() -> int:
         out = smoke.get(cmd, "")
         check(f"/solyanka {key}: корректный отказ без игрока",
               "игрок" in out.lower(), out[:200])
+
+    mod_off = smoke.get("solyanka module mobs off", "")
+    check("/solyanka module mobs off выключает модуль",
+          "выключен" in mod_off or "выключён" in mod_off, mod_off[:200])
+    mod_on = smoke.get("solyanka module mobs on", "")
+    check("/solyanka module mobs on включает модуль",
+          "включён" in mod_on or "включена" in mod_on or "включен" in mod_on, mod_on[:200])
 
     # --- команды с реальным (фейковым) игроком через Carpet ---
     check("фейковый игрок зашёл на сервер (Carpet)",

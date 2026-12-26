@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "solyanka_arrows",
+  "version": "${version}",
+  "name": "Solyanka: Особые стрелы",
+  "description": "Модуль F и C-18: залп веером, самонаводящиеся и взрывные стрелы.",
+  "authors": [
+    "Solyanka Team"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "solyanka": [
+      "com.solyanka.arrows.ArrowsModule"
+    ]
+  },
+  "mixins": [
+    "solyanka_arrows.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "solyanka": ">=1.1.0"
+  }
+}

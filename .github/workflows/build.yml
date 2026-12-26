@@ -21,14 +21,17 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Сборка мода
-        run: ./gradlew build --stacktrace --no-daemon
+      - name: Сборка ядра
+        run: ./gradlew :core:build --stacktrace --no-daemon
+
+      - name: Сборка модулей
+        run: ./gradlew :multipliers:build :enchant:build :mobs:build :arrows:build --stacktrace --no-daemon
 
       - name: Загрузить jar
         uses: actions/upload-artifact@v4
         with:
-          name: solyanka-jar
-          path: build/libs/*.jar
+          name: solyanka-jars
+          path: '*/build/libs/*.jar'
           if-no-files-found: error
 
   release:
@@ -44,7 +47,8 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew build --no-daemon
+      - run: ./gradlew :core:build --no-daemon
+      - run: ./gradlew :multipliers:build :enchant:build :mobs:build :arrows:build --no-daemon
       - uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/*.jar
+          files: '*/build/libs/*.jar'

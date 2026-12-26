@@ -1,0 +1,6 @@
+base {
+    archivesName = "solyanka-multipliers"
+}
+dependencies {
+    modImplementation project(path: ':core', configuration: 'namedElements')
+}

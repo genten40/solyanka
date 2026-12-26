@@ -1,0 +1,6 @@
+base {
+    archivesName = "solyanka-mobs"
+}
+dependencies {
+    modImplementation project(path: ':core', configuration: 'namedElements')
+}

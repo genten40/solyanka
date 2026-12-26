@@ -31,9 +31,10 @@ CARPET=$(curl -fsSL -H "User-Agent: solyanka-ci" \
 echo "    $CARPET"
 curl -fsSL -H "User-Agent: solyanka-ci" -o server/mods/carpet.jar "$CARPET"
 
-echo "==> Копирую собранный мод"
-JAR=$(ls build/libs/solyanka-*.jar | grep -v sources | head -1)
-cp "$JAR" server/mods/
+echo "==> Копирую собранные моды (ядро + 4 модуля)"
+for jar in core multipliers enchant mobs arrows; do
+  cp "$jar/build/libs/solyanka-$jar-${MOD_VERSION:-1.1.0}.jar" server/mods/
+done
 ls -l server/mods
 
 echo "eula=true" > server/eula.txt
