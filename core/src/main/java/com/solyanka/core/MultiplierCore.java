@@ -118,25 +118,20 @@ public final class MultiplierCore {
         // Один множитель на действие: механики одной группы (копание, атака…)
         // делят результат первого броска, чтобы не выдавать игроку 3–4 разных числа
         // за одно нажатие (см. RollGroups).
-        boolean shared = ConfigManager.get().getBool("multiplier.shareActionRolls");
+        // Общий бросок НЕОТКЛЮЧАЕМ: одно действие — одно число.
         String group = RollGroups.groupOf(mechanicId);
         long now = player.getWorld().getTime();
-        if (shared) {
-            Map<String, SharedRoll> perPlayer = SHARED.computeIfAbsent(player.getUuid(), key -> new HashMap<>());
-            SharedRoll cached = perPlayer.get(group);
-            int ttl = Math.max(1, ConfigManager.get().getInt("multiplier.actionRollTicks"));
-            if (cached != null && now - cached.tick() <= ttl) {
-                Stats.record(mechanicId, cached.value());
-                return cached.value();
-            }
+        Map<String, SharedRoll> perPlayer = SHARED.computeIfAbsent(player.getUuid(), key -> new HashMap<>());
+        SharedRoll cached = perPlayer.get(group);
+        int ttl = Math.max(1, ConfigManager.get().getInt("multiplier.actionRollTicks"));
+        if (cached != null && now - cached.tick() <= ttl) {
+            Stats.record(mechanicId, cached.value());
+            return cached.value();
         }
 
         double m = MultiplierRoll.roll(player.getRandom(), weightsTable());
         Stats.record(mechanicId, m);
-        if (shared) {
-            SHARED.computeIfAbsent(player.getUuid(), key -> new HashMap<>())
-                    .put(group, new SharedRoll(m, now));
-        }
+        perPlayer.put(group, new SharedRoll(m, now));
         if (m != 1.0 && notify) {
             ActionbarNotifier.notify(player, mechanicId, m);
         }

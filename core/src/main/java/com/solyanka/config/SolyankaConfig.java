@@ -79,8 +79,6 @@ public final class SolyankaConfig {
         c.putBool("multiplier.sounds", true, "Проигрывать звук при множителе, отличном от 1.0");
         c.putBool("multiplier.allowMobActions", false, "Разрешить броски для действий мобов (по умолчанию выкл.)");
         c.putBool("multiplier.allowAutomation", false, "Разрешить броски для воронок/диспенсеров/автоферм");
-        c.putBool("multiplier.shareActionRolls", true,
-                "Один множитель на действие: копание (C-01/C-02/C-07/C-12) и атака (C-03/C-13) делят один бросок");
         c.putInt("multiplier.actionRollTicks", 2,
                 "Сколько тиков общий множитель действия считается «тем же» действием");
 
@@ -204,8 +202,7 @@ public final class SolyankaConfig {
         c.putInt("mechanics.C19_maxRadius", 32, "C-19: кап радиуса взрыва");
         c.putInt("mechanics.C23_maxTeleport", 64, "C-23: кап дополнительной дистанции телепортации");
         c.putInt("mechanics.C26_boostTicks", 100, "C-26: длительность ускорения полёта (тиков)");
-        c.putInt("mechanics.C28_cooldownTicks", 200, "C-28: кулдаун броска на передвижение (тиков, по умолчанию 10 с)");
-        c.putDouble("mechanics.C28_maxSpeedMultiplier", 5.0, "C-28: кап скорости передвижения");
+        c.putInt("mechanics.C28_cooldownTicks", 300, "C-28: как часто меняется скорость (тиков, по умолчанию 15 с)");
         c.putInt("mechanics.C35_bonusTicks", 600, "C-35: длительность бонусных эффектов после сна");
         c.putInt("mechanics.C09_maxBlocks", 256, "C-09/C-30: максимум растений за одно применение");
         c.putInt("mechanics.C11_maxAmplifier", 255, "C-11: кап амплификатора эффекта (обычно растёт логарифмически)");
