@@ -32,8 +32,10 @@ public final class FallMechanic extends AbstractMechanic implements FallDamageLi
         player.velocityModified = true;
         player.fallDistance = 0.0f;
         int duration = 100 + (int) Math.min(launch * 4, 400);
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, duration, 0,
-                false, true, true));
+        if (m >= 3.0) {
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, duration, 0,
+                    false, true, true));
+        }
         return true;
     }
 

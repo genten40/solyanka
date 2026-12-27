@@ -35,6 +35,24 @@ public abstract class EnchantmentMixin {
         }
     }
 
+    /**
+     * A7: несовместимые чары (Защита + Огнеупорность, Острота + Небесная кара…).
+     *
+     * <p>Ванильная наковальня вызывает {@code canCombine} и при {@code false}
+     * не переносит чару. Возвращаем {@code true}, если включён
+     * {@code enchant.allowIncompatible} — тогда в наковальне можно собрать любую
+     * комбинацию чар на одном предмете.
+     */
+    @Inject(method = "canCombine", at = @At("HEAD"), cancellable = true)
+    private void solyanka$canCombine(Enchantment other, CallbackInfoReturnable<Boolean> cir) {
+        if (other == null) {
+            return;
+        }
+        if (EnchantLimits.allowIncompatible()) {
+            cir.setReturnValue(true);
+        }
+    }
+
     @Inject(method = "getName", at = @At("HEAD"), cancellable = true)
     private void solyanka$getName(int level, CallbackInfoReturnable<Text> cir) {
         if (level > 10 && EnchantLimits.arabicNumerals()) {

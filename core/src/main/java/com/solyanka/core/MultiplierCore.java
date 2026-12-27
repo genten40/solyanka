@@ -6,6 +6,10 @@ import com.solyanka.registry.Mechanic;
 import com.solyanka.registry.MechanicRegistry;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 
 /**
  * Центральное ядро системы множителей («Иксы»), модуль B из ТЗ.
@@ -27,6 +31,16 @@ public final class MultiplierCore {
     /** Резервный генератор для вызовов без игрока (команда /solyanka roll, тесты). */
     private static final net.minecraft.util.math.random.Random FALLBACK_RANDOM =
             net.minecraft.util.math.random.Random.create();
+
+    /**
+     * Общий множитель на действие: {@code UUID игрока -> группа -> (значение, тик)}.
+     * Очищается при выходе игрока и остановке сервера.
+     */
+    private static final Map<UUID, Map<String, SharedRoll>> SHARED = new HashMap<>();
+
+    /** Запомненный множитель действия. */
+    private record SharedRoll(double value, long tick) {
+    }
 
     private MultiplierCore() {
     }
@@ -100,12 +114,58 @@ public final class MultiplierCore {
             }
             return forced;
         }
+
+        // Один множитель на действие: механики одной группы (копание, атака…)
+        // делят результат первого броска, чтобы не выдавать игроку 3–4 разных числа
+        // за одно нажатие (см. RollGroups).
+        boolean shared = ConfigManager.get().getBool("multiplier.shareActionRolls");
+        String group = RollGroups.groupOf(mechanicId);
+        long now = player.getWorld().getTime();
+        if (shared) {
+            Map<String, SharedRoll> perPlayer = SHARED.computeIfAbsent(player.getUuid(), key -> new HashMap<>());
+            SharedRoll cached = perPlayer.get(group);
+            int ttl = Math.max(1, ConfigManager.get().getInt("multiplier.actionRollTicks"));
+            if (cached != null && now - cached.tick() <= ttl) {
+                Stats.record(mechanicId, cached.value());
+                return cached.value();
+            }
+        }
+
         double m = MultiplierRoll.roll(player.getRandom(), weightsTable());
         Stats.record(mechanicId, m);
+        if (shared) {
+            SHARED.computeIfAbsent(player.getUuid(), key -> new HashMap<>())
+                    .put(group, new SharedRoll(m, now));
+        }
         if (m != 1.0 && notify) {
             ActionbarNotifier.notify(player, mechanicId, m);
         }
         return m;
+    }
+
+    /** Забыть множители действия игрока (выход с сервера). */
+    public static void clearShared(ServerPlayerEntity player) {
+        if (player != null) {
+            SHARED.remove(player.getUuid());
+        }
+    }
+
+    /** Забыть все множители действий (остановка сервера). */
+    public static void clearAllShared() {
+        SHARED.clear();
+    }
+
+    /** Текущий общий множитель действия (для отладки: 0 — нет). */
+    public static double sharedValue(ServerPlayerEntity player, String mechanicId) {
+        if (player == null) {
+            return 0.0;
+        }
+        Map<String, SharedRoll> perPlayer = SHARED.get(player.getUuid());
+        if (perPlayer == null) {
+            return 0.0;
+        }
+        SharedRoll roll = perPlayer.get(RollGroups.groupOf(mechanicId));
+        return roll == null ? 0.0 : roll.value();
     }
 
     // ------------------------------------------------------------------

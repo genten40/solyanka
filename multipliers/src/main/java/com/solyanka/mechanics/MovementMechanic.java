@@ -25,7 +25,13 @@ public final class MovementMechanic extends AbstractMechanic implements PlayerTi
 
     @Override
     public void onPlayerTick(ServerPlayerEntity player) {
-        int cooldown = Math.max(20, cfgInt("mechanics.C28_cooldownTicks"));
+        // Только когда игрок реально двигается: иначе скорость «дёргалась» на месте.
+        double horizontal = player.getVelocity().x * player.getVelocity().x
+                + player.getVelocity().z * player.getVelocity().z;
+        if (horizontal < 0.0015 && !player.isSneaking()) {
+            return;
+        }
+        int cooldown = Math.max(100, cfgInt("mechanics.C28_cooldownTicks"));
         if (!PlayerState.tryCooldown(player, "C28", cooldown)) {
             return;
         }
@@ -33,8 +39,9 @@ public final class MovementMechanic extends AbstractMechanic implements PlayerTi
         if (m == 1.0) {
             return;
         }
-        double cap = Math.max(0.01, cfgDouble("mechanics.C28_maxSpeedMultiplier"));
-        double factor = Math.max(0.01, Math.min(m, cap));
+        double cap = Math.max(1.0, cfgDouble("mechanics.C28_maxSpeedMultiplier"));
+        // Нижняя граница 0.5: замедление в 20 раз выглядело как «залипание».
+        double factor = Math.max(0.5, Math.min(m, cap));
         PlayerState.applyTemporaryAttributeModifier(player,
                 net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED,
                 SPEED_MODIFIER, "solyanka_movement", factor - 1.0,

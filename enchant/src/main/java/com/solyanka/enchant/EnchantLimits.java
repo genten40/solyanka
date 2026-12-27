@@ -122,6 +122,16 @@ public final class EnchantLimits {
     }
 
     /** Показывать ли уровни > 10 арабскими цифрами (A4). */
+    /** Разрешены ли несовместимые чары в наковальне (enchant.allowIncompatible). */
+    public static boolean allowIncompatible() {
+        return com.solyanka.config.ConfigManager.get().getBool("enchant.allowIncompatible");
+    }
+
+    /** Максимум снарядов мульти-выстрела (enchant.multishotMaxArrows). */
+    public static int multishotMaxArrows() {
+        return Math.max(3, com.solyanka.config.ConfigManager.get().getInt("enchant.multishotMaxArrows"));
+    }
+
     public static boolean arabicNumerals() {
         return cfg().getBool("enchant.arabicNumerals");
     }

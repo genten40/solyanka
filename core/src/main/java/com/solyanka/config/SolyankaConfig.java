@@ -64,6 +64,10 @@ public final class SolyankaConfig {
         c.putStr("enchant.repairCostMode", "flat", "Штраф repair_cost: vanilla | flat | disabled");
         c.putInt("enchant.repairCostFlatValue", 0, "Значение repair_cost в режиме flat");
         c.putBool("enchant.uncapEffects", true, "Снятие эффективных капов чар (защита, падение, Lure, Quick Charge)");
+        c.putBool("enchant.allowIncompatible", true,
+                "Разрешить несовместимые чары в наковальне (Защита + Огнеупорность и т.п.)");
+        c.putInt("enchant.multishotMaxArrows", 15,
+                "Мульти-выстрел: максимум снарядов при высоком уровне чара (1 уровень = 3, 2 = 5, …)");
         c.putDouble("enchant.maxDamageReductionPercent", 95.0,
                 "Предохранитель: максимальное снижение урона защитой, %");
         c.putBool("enchant.arabicNumerals", true, "Показывать уровни > 10 арабскими цифрами");
@@ -75,6 +79,10 @@ public final class SolyankaConfig {
         c.putBool("multiplier.sounds", true, "Проигрывать звук при множителе, отличном от 1.0");
         c.putBool("multiplier.allowMobActions", false, "Разрешить броски для действий мобов (по умолчанию выкл.)");
         c.putBool("multiplier.allowAutomation", false, "Разрешить броски для воронок/диспенсеров/автоферм");
+        c.putBool("multiplier.shareActionRolls", true,
+                "Один множитель на действие: копание (C-01/C-02/C-07/C-12) и атака (C-03/C-13) делят один бросок");
+        c.putInt("multiplier.actionRollTicks", 2,
+                "Сколько тиков общий множитель действия считается «тем же» действием");
 
         // ------------------- Производительность и защита ---------------
         c.putInt("performance.blocksPerTick", 256, "Лимит блоков на тик для массовых операций");
@@ -156,7 +164,7 @@ public final class SolyankaConfig {
                 {"C24_enchanting", "C-24", "Зачарование в столе (уровень чар умножается)"},
                 {"C25_anvil_repair", "C-25", "Ремонт в наковальне (прочность умножается)"},
                 {"C26_elytra", "C-26", "Элитры (ускорение полёта)"},
-                {"C27_jump", "C-27", "Прыжок (высота + Slow Falling)"},
+                {"C27_jump", "C-27", "Прыжок (только высота, без плавного падения)"},
                 {"C28_movement", "C-28", "Передвижение (скорость бега/ходьбы)"},
                 {"C29_shearing", "C-29", "Стрижка овец"},
                 {"C30_bonemeal", "C-30", "Костная мука (радиус действия)"},
@@ -196,7 +204,7 @@ public final class SolyankaConfig {
         c.putInt("mechanics.C19_maxRadius", 32, "C-19: кап радиуса взрыва");
         c.putInt("mechanics.C23_maxTeleport", 64, "C-23: кап дополнительной дистанции телепортации");
         c.putInt("mechanics.C26_boostTicks", 100, "C-26: длительность ускорения полёта (тиков)");
-        c.putInt("mechanics.C28_cooldownTicks", 60, "C-28: кулдаун броска на передвижение");
+        c.putInt("mechanics.C28_cooldownTicks", 200, "C-28: кулдаун броска на передвижение (тиков, по умолчанию 10 с)");
         c.putDouble("mechanics.C28_maxSpeedMultiplier", 5.0, "C-28: кап скорости передвижения");
         c.putInt("mechanics.C35_bonusTicks", 600, "C-35: длительность бонусных эффектов после сна");
         c.putInt("mechanics.C09_maxBlocks", 256, "C-09/C-30: максимум растений за одно применение");

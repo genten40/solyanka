@@ -39,7 +39,9 @@ public abstract class ArrowEntitySpawnMixin {
             return;
         }
         ArrowEntity self = (ArrowEntity) (Object) this;
-        com.solyanka.core.TickQueue.submit(() -> RollContext.runInternal(() -> solyanka$volley(player, self)));
+        // ВАЖНО: без runInternal — иначе бросок множителя считается «внутренним»
+        // и подавляется (именно из-за этого иксы на стрелы не работали).
+        com.solyanka.core.TickQueue.submit(() -> solyanka$volley(player, self));
     }
 
     /** Создать веер стрел и применить множитель к урону. */
@@ -63,7 +65,14 @@ public abstract class ArrowEntitySpawnMixin {
         double spreadDegrees = 6.0;
         double half = (arrows - 1) / 2.0;
         ((SolyankaEntityData) self).solyanka$setBool("volley", true);
-        for (int i = 0; i < arrows - 1; i++) {
+        RollContext.runInternal(() -> solyanka$spawnExtras(player, self, arrows - 1, spreadDegrees, half, multiplier));
+    }
+
+    /** Дополнительные стрелы веера (внутри internal-контекста: без новых бросков). */
+    private void solyanka$spawnExtras(ServerPlayerEntity player, ArrowEntity self, int count,
+                                      double spreadDegrees, double half, double multiplier) {
+        ServerWorld world = (ServerWorld) self.getWorld();
+        for (int i = 0; i < count; i++) {
             double offset = (i + 1 - half) * spreadDegrees;
             ArrowEntity extra = new ArrowEntity(world, player);
             extra.setPos(self.getX(), self.getY(), self.getZ());

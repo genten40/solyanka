@@ -3,8 +3,7 @@ package com.solyanka.mechanics;
 import com.solyanka.core.PlayerState;
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.PlayerTickListener;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
+
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
@@ -12,8 +11,8 @@ import net.minecraft.util.math.Vec3d;
  * C-27 «Прыжок».
  *
  * При m &gt; 1 высота прыжка умножается на m (скорость растёт как √m,
- * с физическим капом) и автоматически выдаётся Slow Falling.
- * При m &lt; 1 прыжок становится ниже.
+ * с физическим капом). При m &lt; 1 прыжок становится ниже.
+ * Slow Falling не накладывается: он делал прыжок неуправляемым.
  */
 public final class JumpMechanic extends AbstractMechanic implements PlayerTickListener {
 
@@ -44,8 +43,8 @@ public final class JumpMechanic extends AbstractMechanic implements PlayerTickLi
             double factor = Math.sqrt(Math.min(m, 16.0));
             player.setVelocity(velocity.x, Math.min(velocity.y * factor, MAX_JUMP_VELOCITY), velocity.z);
             player.velocityModified = true;
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 200, 0,
-                    false, true, true));
+            // Slow Falling больше не накладывается: он ломал управление прыжком
+            // (игрок «зависал» в воздухе). Прыжок только выше/ниже. (фикс 1.1.1)
         } else {
             player.setVelocity(velocity.x, velocity.y * Math.max(m, 0.15), velocity.z);
             player.velocityModified = true;

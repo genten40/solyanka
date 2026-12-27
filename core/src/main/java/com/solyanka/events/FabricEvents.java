@@ -120,13 +120,16 @@ public final class FabricEvents {
             ModuleRegistry.stop();
             LootScale.reset();
             PlayerState.clearAll();
+            com.solyanka.core.MultiplierCore.clearAllShared();
             TpsGuard.reset();
             com.solyanka.core.ActionbarNotifier.reset();
         });
     }
 
     private static void registerConnectionEvents() {
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                PlayerState.clear(handler.getPlayer().getUuid()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            PlayerState.clear(handler.getPlayer().getUuid());
+            com.solyanka.core.MultiplierCore.clearShared(handler.getPlayer());
+        });
     }
 }
