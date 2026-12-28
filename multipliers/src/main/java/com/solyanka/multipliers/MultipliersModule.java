@@ -28,6 +28,7 @@ import com.solyanka.mechanics.PlaceMechanic;
 import com.solyanka.mechanics.PlantGrowthMechanic;
 import com.solyanka.mechanics.PotionMechanic;
 import com.solyanka.mechanics.ShearingMechanic;
+import com.solyanka.mechanics.ShootingMechanic;
 import com.solyanka.mechanics.ShieldMechanic;
 import com.solyanka.mechanics.SleepMechanic;
 import com.solyanka.mechanics.SwimMechanic;
@@ -85,6 +86,7 @@ public final class MultipliersModule implements SolyankaModule {
                 new PotionMechanic(),
                 new ShearingMechanic(),
                 new ShieldMechanic(),
+                new ShootingMechanic(),
                 new SleepMechanic(),
                 new SwimMechanic(),
                 new TamingMechanic(),
