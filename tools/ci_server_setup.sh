@@ -36,7 +36,9 @@ curl -fsSL -H "User-Agent: solyanka-ci" -o server/mods/carpet.jar "$CARPET"
 MODULES="${SOLYANKA_MODULES-all}"
 echo "==> Копирую собранные моды (набор: ${MODULES})"
 cp build/jars/solyanka-core-*.jar server/mods/
-if [ "${MODULES}" != "core" ]; then
+if [ "${MODULES}" = "all" ]; then
+  cp build/jars/solyanka-*.jar server/mods/
+elif [ "${MODULES}" != "core" ]; then
   IFS=',' read -ra LIST <<< "${MODULES}"
   for module in "${LIST[@]}"; do
     module="$(echo "$module" | tr -d ' ')"

@@ -115,8 +115,10 @@ public final class SelfTest {
                 mechanics++;
             }
         }
-        (loadedModules > 0 ? ok : fail).add("модулей загружено: " + loadedModules);
-        (mechanics > 0 ? ok : fail).add("активных механик: " + mechanics);
+        // Ноль модулей (только ядро) и ноль механик (модуль мобов живёт миксинами)
+        // — это нормальные состояния, а не поломка.
+        ok.add("модулей загружено: " + loadedModules);
+        ok.add("активных механик: " + mechanics);
 
         for (String line : ok) {
             source.sendFeedback(() -> Text.literal("[ok] " + line), false);
