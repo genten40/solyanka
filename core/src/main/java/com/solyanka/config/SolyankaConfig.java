@@ -124,8 +124,9 @@ public final class SolyankaConfig {
 
         // ---------------------- Модуль F: стрелы ----------------------
         c.putBool("arrows.enabled", true, "Включить особые стрелы (самонаводящиеся и взрывные)");
-        c.putInt("arrows.homingThreshold", 20, "Порог множителя C-18 для самонаводящейся стрелы");
-        c.putInt("arrows.explosiveThreshold", 100, "Порог множителя C-18 для взрывной стрелы");
+        c.putInt("arrows.homingThreshold", 3, "Порог множителя C-18 для самонаводящейся стрелы");
+        c.putInt("arrows.explosiveThreshold", 10, "Порог множителя C-18 для взрывной стрелы");
+        c.putDouble("arrows.volleyFrom", 1.1, "C-18: начиная с какого множителя вылетает вторая стрела");
         c.putInt("arrows.homingTurnDegPerTick", 4, "Максимальный доворот самонаводящейся стрелы за тик, градусы");
         c.putDouble("arrows.homingRange", 32.0, "Максимальная дистанция самонаведения");
         c.putDouble("arrows.skeletonSpawnChance", 0.08, "Шанс, что скелет будет стрелять особой стрелой");
@@ -200,6 +201,8 @@ public final class SolyankaConfig {
         c.putInt("mechanics.C15_maxAccelerationTicks", 1200, "C-15: кап ускорения плавки/варки (тиков)");
         c.putInt("mechanics.C18_maxArrows", 32, "C-18: максимум стрел в залпе");
         c.putInt("mechanics.C19_maxRadius", 32, "C-19: кап радиуса взрыва");
+        c.putBool("mechanics.C23_enderPearl", false,
+                "C-23: действует ли множитель на эндер-пёрл (по умолчанию нет)");
         c.putInt("mechanics.C23_maxTeleport", 64, "C-23: кап дополнительной дистанции телепортации");
         c.putInt("mechanics.C26_boostTicks", 100, "C-26: длительность ускорения полёта (тиков)");
         c.putInt("mechanics.C28_cooldownTicks", 300, "C-28: как часто меняется скорость (тиков, по умолчанию 15 с)");

@@ -19,4 +19,9 @@ public interface BlockUseListener {
      */
     ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
                             BlockHitResult hit, double m);
+
+    /** Касается ли механики предмет в руке (иначе бросок не делается). */
+    default boolean acceptsItem(ItemStack stack) {
+        return true;
+    }
 }

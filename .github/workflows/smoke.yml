@@ -42,6 +42,7 @@ jobs:
         run: |
           python3 tools/rcon_smoke.py \
             "solyanka modules" \
+            "solyanka selftest" \
             "solyanka list" \
             "solyanka stats" \
             "solyanka toggle C-14 on" \

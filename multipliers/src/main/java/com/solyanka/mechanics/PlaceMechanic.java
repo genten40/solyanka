@@ -38,6 +38,11 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
     }
 
     @Override
+    public boolean acceptsItem(net.minecraft.item.ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.getItem() instanceof net.minecraft.item.BlockItem;
+    }
+
+    @Override
     public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
                                    BlockHitResult hit, double m) {
         if (m == 1.0 || !(stack.getItem() instanceof BlockItem blockItem)) {

@@ -12,4 +12,9 @@ import net.minecraft.util.Hand;
 public interface EntityUseListener {
 
     ActionResult onUseEntity(ServerPlayerEntity player, Entity target, Hand hand, double m);
+
+    /** Касается ли механики предмет в руке (иначе бросок не делается). */
+    default boolean acceptsItem(net.minecraft.item.ItemStack stack) {
+        return true;
+    }
 }

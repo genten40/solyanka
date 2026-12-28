@@ -13,4 +13,13 @@ import net.minecraft.util.Hand;
 public interface ItemUseListener {
 
     ActionResult onUseItem(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack, double m);
+
+    /**
+     * Касается ли механики этот предмет. Если нет — бросок вообще не делается,
+     * чтобы игрок не видел «иксы» от посторонних действий (пустая рука, еда,
+     * стройка и т.п.).
+     */
+    default boolean acceptsItem(ItemStack stack) {
+        return true;
+    }
 }

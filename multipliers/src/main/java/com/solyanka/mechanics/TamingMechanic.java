@@ -27,6 +27,11 @@ public final class TamingMechanic extends AbstractMechanic implements EntityUseL
     }
 
     @Override
+    public boolean acceptsItem(net.minecraft.item.ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.isFood();
+    }
+
+    @Override
     public ActionResult onUseEntity(ServerPlayerEntity player, Entity target, Hand hand, double m) {
         if (m <= 1.0 || !(target instanceof TameableEntity tameable) || tameable.isTamed()) {
             return ActionResult.PASS;

@@ -114,8 +114,15 @@ public final class MechanicHooks {
     /** Использование предмета по блоку. */
     public static ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand,
                                           ItemStack stack, BlockHitResult hit) {
+        if (stack == null || stack.isEmpty()) {
+            // Пустая рука: никаких бросков — иначе «иксы» сыпались на каждый клик.
+            return ActionResult.PASS;
+        }
         for (BlockUseListener listener : MechanicRegistry.activeOf(BlockUseListener.class)) {
             Mechanic mechanic = (Mechanic) listener;
+            if (!listener.acceptsItem(stack)) {
+                continue;
+            }
             double m = MultiplierCore.roll(player, mechanic.id());
             ActionResult result = listener.onUseBlock(player, world, hand, stack, hit, m);
             if (result != ActionResult.PASS) {
@@ -127,8 +134,16 @@ public final class MechanicHooks {
 
     /** Использование предмета на сущности (приручение). */
     public static ActionResult onUseEntity(ServerPlayerEntity player, Entity target, Hand hand) {
+        ItemStack heldStack = player.getStackInHand(hand);
+        if (heldStack == null || heldStack.isEmpty()) {
+            // Пустая рука по мобу (погладить/открыть) — не действие множителя.
+            return ActionResult.PASS;
+        }
         for (EntityUseListener listener : MechanicRegistry.activeOf(EntityUseListener.class)) {
             Mechanic mechanic = (Mechanic) listener;
+            if (!listener.acceptsItem(heldStack)) {
+                continue;
+            }
             double m = MultiplierCore.roll(player, mechanic.id());
             ActionResult result = listener.onUseEntity(player, target, hand, m);
             if (result != ActionResult.PASS) {
@@ -140,8 +155,17 @@ public final class MechanicHooks {
 
     /** Использование предмета без цели-блока (C-23: эндер-перл, хорус). */
     public static ActionResult onUseItem(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            // Пустая рука: не бросаем кубик вообще.
+            return ActionResult.PASS;
+        }
         for (ItemUseListener listener : MechanicRegistry.activeOf(ItemUseListener.class)) {
             Mechanic mechanic = (Mechanic) listener;
+            if (!listener.acceptsItem(stack)) {
+                // Предмет механике не интересен (например, не эндер-перл) —
+                // броска нет, сообщения тоже.
+                continue;
+            }
             double m = MultiplierCore.roll(player, mechanic.id());
             ActionResult result = listener.onUseItem(player, world, hand, stack, m);
             if (result != ActionResult.PASS) {

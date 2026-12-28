@@ -115,6 +115,9 @@ def main() -> int:
     cbot = smoke.get("execute as Bot run solyanka forceclear", "")
     check("/solyanka forceclear работает для игрока", "сняты" in cbot, cbot[:200])
 
+    selftest = smoke.get("solyanka selftest", "")
+    check("selftest без провалов", "0 fail" in selftest, selftest[-300:])
+
     # --- итог ---------------------------------------------------------------
     print(f"\nПРОЙДЕНО: {len(passed)}")
     for item in passed:

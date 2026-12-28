@@ -28,6 +28,11 @@ public final class BoneMealMechanic extends AbstractMechanic implements BlockUse
     }
 
     @Override
+    public boolean acceptsItem(net.minecraft.item.ItemStack stack) {
+        return stack != null && stack.isOf(net.minecraft.item.Items.BONE_MEAL);
+    }
+
+    @Override
     public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
                                    BlockHitResult hit, double m) {
         if (m <= 1.0 || !(stack.getItem() instanceof BoneMealItem)) {

@@ -29,6 +29,18 @@ public final class TeleportMechanic extends AbstractMechanic implements ItemUseL
     }
 
     @Override
+    public boolean acceptsItem(ItemStack stack) {
+        if (stack == null) {
+            return false;
+        }
+        if (stack.isOf(Items.ENDER_PEARL)) {
+            // По просьбе: на эндер-пёрлы иксы не распространяются.
+            return cfgBool("mechanics.C23_enderPearl");
+        }
+        return stack.isOf(Items.CHORUS_FRUIT);
+    }
+
+    @Override
     public ActionResult onUseItem(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack, double m) {
         if (m <= 1.0) {
             return ActionResult.PASS;

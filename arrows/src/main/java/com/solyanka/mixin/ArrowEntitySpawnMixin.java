@@ -1,8 +1,10 @@
 package com.solyanka.mixin;
 
 import com.solyanka.config.ConfigManager;
+import com.solyanka.core.MultiplierCore;
 import com.solyanka.core.RollContext;
 import com.solyanka.core.SolyankaEntityData;
+import com.solyanka.core.TickQueue;
 import com.solyanka.events.MechanicHooks;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.ArrowEntity;
@@ -15,63 +17,70 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * C-18 «Стрельба (Лук/Арбакет)»: залп веером.
+ * C-18 «Стрельба (лук/арбалет)».
  *
- * Стрела игрока создаётся ванильным кодом через
- * {@code new ArrowEntity(world, player)}. Здесь, после создания, в следующем
- * тике выполняется бросок множителя и спавнятся дополнительные стрелы
- * (clamp(round(m), 1, {@code mechanics.C18_maxArrows})) с разбросом по
- * горизонтали — «веер».
+ * <p>И лук, и арбалет создают стрелу через {@code ArrowItem.createArrow} —
+ * то есть через конструктор {@code new ArrowEntity(world, стрелок)}. Здесь,
+ * сразу после создания, делается ОДИН бросок множителя на выстрел:
  *
- * Стрелы мобов (скелеты) множителей не получают: броски применяются только
- * к действиям игрока (ТЗ B2).
+ * <ul>
+ *   <li>урон стрелы умножается на m (в {@code ShootingMechanic});</li>
+ *   <li>при m ≥ {@code arrows.homingThreshold} стрела самонаводящаяся;</li>
+ *   <li>при m ≥ {@code arrows.explosiveThreshold} — взрывная;</li>
+ *   <li>при m ≥ {@code arrows.volleyFrom} вылетает не одна стрела, а веер
+ *       (см. {@link #solyanka$volley}).</li>
+ * </ul>
+ *
+ * <p>Бросок раньше делался в следующем тике через {@code TickQueue}, из-за чего
+ * стрела успевала улететь, а часть выстрелов (арбалет) вообще не перехватывалась.
+ * Теперь множитель считается синхронно, до спавна стрелы.
  */
 @Mixin(ArrowEntity.class)
 public abstract class ArrowEntitySpawnMixin {
 
     @Inject(method = "<init>(Lnet/minecraft/world/World;Lnet/minecraft/entity/LivingEntity;)V", at = @At("TAIL"))
-    private void solyanka$scheduleVolley(World world, LivingEntity owner, CallbackInfo ci) {
+    private void solyanka$onArrowCreated(World world, LivingEntity owner, CallbackInfo ci) {
         if (world == null || world.isClient() || !(owner instanceof ServerPlayerEntity player)) {
             return;
         }
         if (RollContext.isProcessing()) {
-            // Стрелы, созданные самим модом (веер), не запускают новый залп.
-            return;
-        }
-        ArrowEntity self = (ArrowEntity) (Object) this;
-        // ВАЖНО: без runInternal — иначе бросок множителя считается «внутренним»
-        // и подавляется (именно из-за этого иксы на стрелы не работали).
-        com.solyanka.core.TickQueue.submit(() -> solyanka$volley(player, self));
-    }
-
-    /** Создать веер стрел и применить множитель к урону. */
-    private void solyanka$volley(ServerPlayerEntity player, ArrowEntity self) {
-        if (self.isRemoved() || !(self.getWorld() instanceof ServerWorld world)) {
+            // Стрелы, созданные самим модом (веер), не запускают новый бросок.
             return;
         }
         if (!ConfigManager.get().getBool("mechanics.C18_shooting")) {
             return;
         }
-        int maxArrows = Math.max(1, ConfigManager.get().getInt("mechanics.C18_maxArrows"));
-        double multiplier = com.solyanka.core.MultiplierCore.roll(player, "C-18");
-        if (multiplier == 1.0) {
-            return;
-        }
+        ArrowEntity self = (ArrowEntity) (Object) this;
+
+        // Один бросок на выстрел: урон и количество стрел считаются по одному числу.
+        double multiplier = MultiplierCore.roll(player, "C-18");
         MechanicHooks.onArrowShot(player, self, 0, multiplier);
-        int arrows = (int) Math.min(Math.max(1, Math.round(multiplier)), maxArrows);
-        if (arrows <= 1) {
+        if (multiplier <= 1.0) {
             return;
         }
-        double spreadDegrees = 6.0;
-        double half = (arrows - 1) / 2.0;
+
+        double volleyFrom = ConfigManager.get().getDouble("arrows.volleyFrom");
+        if (volleyFrom <= 0.0) {
+            volleyFrom = 1.1;
+        }
+        if (multiplier < volleyFrom) {
+            return;
+        }
+        int maxArrows = Math.max(1, ConfigManager.get().getInt("mechanics.C18_maxArrows"));
+        int arrows = (int) Math.min(Math.max(2, Math.round(multiplier)), maxArrows);
         ((SolyankaEntityData) self).solyanka$setBool("volley", true);
-        RollContext.runInternal(() -> solyanka$spawnExtras(player, self, arrows - 1, spreadDegrees, half, multiplier));
+        // Дополнительные стрелы создаём в следующем тике: основная ещё не в мире.
+        TickQueue.submit(() -> RollContext.runInternal(
+                () -> solyanka$volley(player, self, arrows - 1, multiplier)));
     }
 
-    /** Дополнительные стрелы веера (внутри internal-контекста: без новых бросков). */
-    private void solyanka$spawnExtras(ServerPlayerEntity player, ArrowEntity self, int count,
-                                      double spreadDegrees, double half, double multiplier) {
-        ServerWorld world = (ServerWorld) self.getWorld();
+    /** Веер: дополнительные стрелы вокруг основной. */
+    private void solyanka$volley(ServerPlayerEntity player, ArrowEntity self, int count, double multiplier) {
+        if (self.isRemoved() || !(self.getWorld() instanceof ServerWorld world)) {
+            return;
+        }
+        double spreadDegrees = 5.0;
+        double half = (count + 1) / 2.0;
         for (int i = 0; i < count; i++) {
             double offset = (i + 1 - half) * spreadDegrees;
             ArrowEntity extra = new ArrowEntity(world, player);
@@ -81,12 +90,12 @@ public abstract class ArrowEntitySpawnMixin {
             double vz = self.getVelocity().z;
             double rotatedX = vx * Math.cos(angle) - vz * Math.sin(angle);
             double rotatedZ = vx * Math.sin(angle) + vz * Math.cos(angle);
-            extra.setVelocity(rotatedX, self.getVelocity().y + 0.05, rotatedZ,
-                    (float) self.getVelocity().length(), 1.0f);
-            extra.setDamage(self.getDamage() * 0.35);
-            // Дополнительные стрелы используют тот же множитель (index > 0 → слабее).
-            final int volleyIndex = i + 1;
-            RollContext.runInternal(() -> MechanicHooks.onArrowShot(player, extra, volleyIndex, multiplier));
+            extra.setVelocity(rotatedX, self.getVelocity().y,
+                    rotatedZ, (float) self.getVelocity().length(), 1.0f);
+            extra.setDamage(Math.max(self.getDamage() * 0.5, 1.0));
+            // Дополнительные стрелы получают тот же множитель (уже посчитанный).
+            final int index = i + 1;
+            MechanicHooks.onArrowShot(player, extra, index, multiplier);
             world.spawnEntity(extra);
         }
     }

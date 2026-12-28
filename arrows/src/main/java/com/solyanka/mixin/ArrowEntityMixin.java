@@ -34,6 +34,15 @@ public abstract class ArrowEntityMixin {
             return;
         }
         SolyankaEntityData data = (SolyankaEntityData) self;
+        // Взрывная стрела: попадание в блок/землю ловим по остановке.
+        // (Раньше взрыв срабатывал только по мобу, поэтому в стену стрелы
+        // не взрывались вообще.)
+        if (data.solyanka$getBool("explosive")
+                && self.age > 2
+                && self.getVelocity().lengthSquared() < 0.01) {
+            com.solyanka.arrows.ArrowEffects.explodeIfMarked(self, world);
+            return;
+        }
         if (!data.solyanka$getBool("homing")) {
             return;
         }
@@ -76,26 +85,9 @@ public abstract class ArrowEntityMixin {
     @Inject(method = "onHit", at = @At("TAIL"))
     private void solyanka$explosiveHit(LivingEntity target, CallbackInfo ci) {
         ArrowEntity self = (ArrowEntity) (Object) this;
-        SolyankaEntityData data = (SolyankaEntityData) self;
-        if (!data.solyanka$getBool("explosive")) {
-            return;
+        if (self.getWorld() instanceof ServerWorld world) {
+            com.solyanka.arrows.ArrowEffects.explodeIfMarked(self, world);
         }
-        if (!(self.getWorld() instanceof ServerWorld world)) {
-            return;
-        }
-        if (!ConfigManager.get().getBool("arrows.enabled")) {
-            return;
-        }
-        data.solyanka$setBool("explosive", false);
-        float radius = (float) ConfigManager.get().getDouble("arrows.explosiveRadius");
-        if (radius <= 0.0f) {
-            radius = 3.0f;
-        }
-        boolean breakBlocks = ConfigManager.get().getBool("arrows.explosiveBreakBlocks");
-        world.createExplosion(self, self.getX(), self.getBodyY(0.5), self.getZ(), radius,
-                breakBlocks ? net.minecraft.world.World.ExplosionSourceType.TNT
-                        : net.minecraft.world.World.ExplosionSourceType.NONE);
-        self.discard();
     }
 
     /** Поиск ближайшей цели в радиусе наведения. */

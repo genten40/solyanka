@@ -42,6 +42,7 @@ public final class SolyankaCommand {
                 .executes(ctx -> help(ctx.getSource()))
                 .then(CommandManager.literal("stats").executes(ctx -> stats(ctx.getSource())))
                 .then(CommandManager.literal("modules").executes(ctx -> modules(ctx.getSource())))
+                .then(CommandManager.literal("selftest").executes(ctx -> SelfTest.run(ctx.getSource())))
                 .then(CommandManager.literal("module")
                         .then(CommandManager.argument("module", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
