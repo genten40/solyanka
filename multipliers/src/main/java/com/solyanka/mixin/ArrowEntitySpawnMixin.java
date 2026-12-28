@@ -3,7 +3,6 @@ package com.solyanka.mixin;
 import com.solyanka.config.ConfigManager;
 import com.solyanka.core.MultiplierCore;
 import com.solyanka.core.RollContext;
-import com.solyanka.core.SolyankaEntityData;
 import com.solyanka.core.TickQueue;
 import com.solyanka.events.MechanicHooks;
 import net.minecraft.entity.LivingEntity;
@@ -19,17 +18,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * C-18 «Стрельба (лук/арбалет)».
  *
- * <p>И лук, и арбалет создают стрелу через {@code ArrowItem.createArrow} —
- * то есть через конструктор {@code new ArrowEntity(world, стрелок)}. Здесь,
- * сразу после создания, делается ОДИН бросок множителя на выстрел:
+ * <p>Это модуль «Иксы»: меняется только поведение обычной ванильной стрельбы
+ * игрока — урон умножается на выпавший множитель, а при m ≥
+ * {@code arrows.volleyFrom} вылетает не одна стрела, а веер.
  *
- * <ul>
- *   <li>урон стрелы умножается на m (в {@code ShootingMechanic});</li>
- *   <li>при m ≥ {@code arrows.homingThreshold} стрела самонаводящаяся;</li>
- *   <li>при m ≥ {@code arrows.explosiveThreshold} — взрывная;</li>
- *   <li>при m ≥ {@code arrows.volleyFrom} вылетает не одна стрела, а веер
- *       (см. {@link #solyanka$volley}).</li>
- * </ul>
+ * <p>Особые стрелы (взрывные, самонаводящиеся, мультистрел) — это отдельный
+ * мод «Стрелы» и отдельные предметы с крафтом; здесь их нет.
+ *
+ * <p>И лук, и арбалет создают стрелу через {@code ArrowItem.createArrow} —
+ * то есть через конструктор {@code new ArrowEntity(world, стрелок)}.
  *
  * <p>Бросок раньше делался в следующем тике через {@code TickQueue}, из-за чего
  * стрела успевала улететь, а часть выстрелов (арбалет) вообще не перехватывалась.
@@ -68,7 +65,6 @@ public abstract class ArrowEntitySpawnMixin {
         }
         int maxArrows = Math.max(1, ConfigManager.get().getInt("mechanics.C18_maxArrows"));
         int arrows = (int) Math.min(Math.max(2, Math.round(multiplier)), maxArrows);
-        ((SolyankaEntityData) self).solyanka$setBool("volley", true);
         // Дополнительные стрелы создаём в следующем тике: основная ещё не в мире.
         TickQueue.submit(() -> RollContext.runInternal(
                 () -> solyanka$volley(player, self, arrows - 1, multiplier)));

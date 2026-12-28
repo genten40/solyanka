@@ -99,12 +99,12 @@ public final class SelfTest {
                 ? "модули: " + (installedList.isEmpty() ? "только ядро" : String.join(", ", installedList))
                 : "модули не загрузились: " + String.join(", ", broken) + " (смотри logs/latest.log)");
 
-        // 6. Если установлен модуль стрел — его механика должна быть на месте.
-        if (installed.contains("arrows")) {
-            boolean hasArrowsMechanic = MechanicRegistry.findLoose("C-18") != null;
-            (hasArrowsMechanic ? ok : fail).add(hasArrowsMechanic
-                    ? "механика C-18 (стрельба) на месте"
-                    : "модуль стрел загружен, но механика C-18 не зарегистрирована");
+        // 6. Если установлены множители — механика стрельбы C-18 должна быть на месте.
+        if (installed.contains("multipliers")) {
+            boolean hasShooting = MechanicRegistry.findLoose("C-18") != null;
+            (hasShooting ? ok : fail).add(hasShooting
+                    ? "иксы: механика C-18 (стрельба) на месте"
+                    : "модуль множителей загружен, но C-18 не зарегистрирована");
         }
 
         // 7. Модули и механики.

@@ -124,9 +124,9 @@ public final class SolyankaConfig {
 
         // ---------------------- Модуль F: стрелы ----------------------
         c.putBool("arrows.enabled", true, "Включить особые стрелы (самонаводящиеся и взрывные)");
-        c.putInt("arrows.homingThreshold", 3, "Порог множителя C-18 для самонаводящейся стрелы");
-        c.putInt("arrows.explosiveThreshold", 10, "Порог множителя C-18 для взрывной стрелы");
-        c.putDouble("arrows.volleyFrom", 1.1, "C-18: начиная с какого множителя вылетает вторая стрела");
+        c.putInt("arrows.homingThreshold", 3, "Мод «Стрелы»: множитель, с которого стрела самонаводящаяся (задел на GEN-7)");
+        c.putInt("arrows.explosiveThreshold", 10, "Мод «Стрелы»: множитель, с которого стрела взрывная (задел на GEN-7)");
+        c.putDouble("arrows.volleyFrom", 1.1, "Иксы (C-18): с какого множителя из лука вылетает вторая стрела");
         c.putInt("arrows.homingTurnDegPerTick", 4, "Максимальный доворот самонаводящейся стрелы за тик, градусы");
         c.putDouble("arrows.homingRange", 32.0, "Максимальная дистанция самонаведения");
         c.putDouble("arrows.skeletonSpawnChance", 0.08, "Шанс, что скелет будет стрелять особой стрелой");

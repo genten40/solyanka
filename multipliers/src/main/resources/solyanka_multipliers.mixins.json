@@ -18,7 +18,8 @@
     "PlayerEntityMixin",
     "SheepEntityMixin",
     "TntEntityMixin",
-    "TradeOutputSlotMixin"
+    "TradeOutputSlotMixin",
+    "ArrowEntitySpawnMixin"
   ],
   "injectors": {
     "defaultRequire": 1

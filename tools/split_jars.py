@@ -30,10 +30,10 @@ ENCHANT_MIXINS = {
     "GrindstoneSlotMixin", "ItemStackMixin", "QuickChargeEnchantmentMixin", "AnvilScreenMixin",
 }
 MOB_MIXINS = {"AbstractSkeletonEntityMixin", "ZombieEntityMixin", "MeleeAttackGoalMixin", "MobEntityAccessor"}
-ARROW_MIXINS = {"ArrowEntityMixin", "ArrowEntitySpawnMixin"}
+ARROW_MIXINS: set[str] = set()
 
 ENCHANT_MECHANICS = {"AnvilRepairMechanic", "EnchantingMechanic", "GrindstoneMechanic"}
-ARROW_MECHANICS = {"ShootingMechanic"}
+ARROW_MECHANICS: set[str] = set()
 
 CORE_PACKAGES = ("api/", "command/", "config/", "core/", "events/", "net/", "registry/", "util/")
 CORE_TOP_CLASSES = {"SolyankaMod"}

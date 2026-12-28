@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "solyanka_arrows",
   "version": "${version}",
-  "name": "Solyanka: Особые стрелы",
-  "description": "Модуль F и C-18: залп веером, самонаводящиеся и взрывные стрелы.",
+  "name": "Solyanka: Стрелы",
+  "description": "Новые типы стрел: взрывная, самонаводящаяся, мультистрел (предметы, крафт, объединение). В разработке.",
   "authors": [
     "Solyanka Team"
   ],
