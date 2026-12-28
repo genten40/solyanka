@@ -9,7 +9,6 @@
     "BlockMixin",
     "BrewingPotionSlotMixin",
     "CraftingResultSlotMixin",
-    "EntityMixin",
     "ExperienceOrbEntityMixin",
     "ExplosionMixin",
     "FishingBobberEntityMixin",

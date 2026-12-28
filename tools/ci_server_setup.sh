@@ -31,8 +31,20 @@ CARPET=$(curl -fsSL -H "User-Agent: solyanka-ci" \
 echo "    $CARPET"
 curl -fsSL -H "User-Agent: solyanka-ci" -o server/mods/carpet.jar "$CARPET"
 
-echo "==> Копирую собранные моды (ядро + 4 модуля)"
-cp build/jars/solyanka-*.jar server/mods/
+# SOLYANKA_MODULES — какие модули ставить (через запятую). По умолчанию все.
+# Проверка независимости: сервер должен подниматься с любым набором.
+MODULES="${SOLYANKA_MODULES-all}"
+echo "==> Копирую собранные моды (набор: ${MODULES})"
+cp build/jars/solyanka-core-*.jar server/mods/
+if [ "${MODULES}" != "core" ]; then
+  IFS=',' read -ra LIST <<< "${MODULES}"
+  for module in "${LIST[@]}"; do
+    module="$(echo "$module" | tr -d ' ')"
+    [ -z "$module" ] && continue
+    cp build/jars/solyanka-"${module}"-*.jar server/mods/ 2>/dev/null \
+      || { echo "НЕ НАЙДЕН jar модуля ${module}"; exit 1; }
+  done
+fi
 ls -l server/mods
 
 echo "eula=true" > server/eula.txt

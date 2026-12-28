@@ -23,7 +23,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-CORE_MIXINS = {"AbstractFurnaceBlockEntityAccessor", "BrewingStandBlockEntityAccessor"}
+CORE_MIXINS = {"AbstractFurnaceBlockEntityAccessor", "BrewingStandBlockEntityAccessor", "EntityMixin"}
 ENCHANT_MIXINS = {
     "AnvilScreenHandlerMixin", "CrossbowItemMixin", "EnchantmentHelperMixin", "EnchantmentMixin",
     "EnchantmentScreenHandlerMixin", "ExperienceOrbSpawnMixin", "ForgingScreenHandlerAccessor",

@@ -73,33 +73,49 @@ public final class SelfTest {
                 ? "эндер-пёрлы: множитель не применяется"
                 : "эндер-пёрлы: множитель включён (mechanics.C23_enderPearl=true)");
 
-        // 5. Все ожидаемые модули на месте (частый случай: забыли jar).
-        String[] expectedModules = {"arrows", "enchant", "mobs", "multipliers"};
-        List<String> absentModules = new ArrayList<>();
-        for (String module : expectedModules) {
-            if (!ModuleRegistry.ids().contains(module)) {
-                absentModules.add("solyanka-" + module + "-*.jar");
+        // 5. Модули: установленные jar должны быть загружены.
+        //    Независимость: любой набор модулей — рабочий; ошибкой считается
+        //    только ситуация «jar лежит в mods, а модуль не зарегистрирован».
+        java.util.Set<String> installed = new java.util.TreeSet<>();
+        java.util.Set<String> broken = new java.util.TreeSet<>();
+        try {
+            for (net.fabricmc.loader.api.ModContainer container
+                    : net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods()) {
+                String id = container.getMetadata().getId();
+                if (!id.startsWith("solyanka_")) {
+                    continue;
+                }
+                String module = id.substring("solyanka_".length());
+                installed.add(module);
+                if (!ModuleRegistry.ids().contains(module)) {
+                    broken.add(module);
+                }
             }
+        } catch (Throwable ignored) {
+            // Fabric Loader недоступен (теоретически) — пропускаем проверку.
         }
-        (absentModules.isEmpty() ? ok : fail).add(absentModules.isEmpty()
-                ? "модули: ядро + 4 (arrows, enchant, mobs, multipliers)"
-                : "модули: не загружены " + String.join(", ", absentModules));
+        List<String> installedList = new ArrayList<>(installed);
+        (broken.isEmpty() ? ok : fail).add(broken.isEmpty()
+                ? "модули: " + (installedList.isEmpty() ? "только ядро" : String.join(", ", installedList))
+                : "модули не загрузились: " + String.join(", ", broken) + " (смотри logs/latest.log)");
 
-        // 6. Ключевая механика стрельбы (C-18) зарегистрирована.
-        boolean hasArrowsMechanic = MechanicRegistry.findLoose("C-18") != null;
-        (hasArrowsMechanic ? ok : fail).add(hasArrowsMechanic
-                ? "механика C-18 (стрельба) на месте"
-                : "механика C-18 не зарегистрирована — модуль arrows не загрузился");
+        // 6. Если установлен модуль стрел — его механика должна быть на месте.
+        if (installed.contains("arrows")) {
+            boolean hasArrowsMechanic = MechanicRegistry.findLoose("C-18") != null;
+            (hasArrowsMechanic ? ok : fail).add(hasArrowsMechanic
+                    ? "механика C-18 (стрельба) на месте"
+                    : "модуль стрел загружен, но механика C-18 не зарегистрирована");
+        }
 
         // 7. Модули и механики.
-        int modules = ModuleRegistry.ids().size();
+        int loadedModules = ModuleRegistry.ids().size();
         int mechanics = 0;
         for (Mechanic mechanic : MechanicRegistry.all()) {
             if (mechanic.isEnabled()) {
                 mechanics++;
             }
         }
-        (modules > 0 ? ok : fail).add("модулей загружено: " + modules);
+        (loadedModules > 0 ? ok : fail).add("модулей загружено: " + loadedModules);
         (mechanics > 0 ? ok : fail).add("активных механик: " + mechanics);
 
         for (String line : ok) {

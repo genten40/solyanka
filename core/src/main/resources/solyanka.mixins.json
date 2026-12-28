@@ -6,7 +6,8 @@
   "refmap": "solyanka-refmap.json",
   "mixins": [
     "AbstractFurnaceBlockEntityAccessor",
-    "BrewingStandBlockEntityAccessor"
+    "BrewingStandBlockEntityAccessor",
+    "EntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
