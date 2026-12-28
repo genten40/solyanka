@@ -5,7 +5,9 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'src/**'
+      - '*/src/**'
+      - 'gradle.properties'
+      - 'PLAN-1.3.md'
       - 'build.gradle'
       - 'tools/**'
       - '.github/workflows/smoke.yml'
