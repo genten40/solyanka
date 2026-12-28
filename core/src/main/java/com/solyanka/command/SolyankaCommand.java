@@ -220,12 +220,9 @@ public final class SolyankaCommand {
     }
 
     private static int roll(ServerCommandSource source, String mechanicId) {
-        Mechanic mechanic = MechanicRegistry.find(mechanicId.toUpperCase(Locale.ROOT)).orElse(null);
+        Mechanic mechanic = resolve(mechanicId);
         if (mechanic == null) {
-            mechanic = MechanicRegistry.byConfigName(mechanicId);
-        }
-        if (mechanic == null) {
-            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            reportMissing(source, mechanicId);
             return 0;
         }
         final Mechanic target = mechanic;
@@ -245,7 +242,7 @@ public final class SolyankaCommand {
     private static int force(ServerCommandSource source, String mechanicId, double value, int seconds) {
         Mechanic mechanic = resolve(mechanicId);
         if (mechanic == null) {
-            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            reportMissing(source, mechanicId);
             return 0;
         }
         if (source.getPlayer() == null) {
@@ -263,7 +260,7 @@ public final class SolyankaCommand {
     private static int forceClear(ServerCommandSource source, String mechanicId) {
         Mechanic mechanic = resolve(mechanicId);
         if (mechanic == null) {
-            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            reportMissing(source, mechanicId);
             return 0;
         }
         if (source.getPlayer() == null) {
@@ -287,22 +284,40 @@ public final class SolyankaCommand {
         return 1;
     }
 
-    /** Поиск механики по ID или имени ключа конфигурации. */
+    /** Поиск механики по ID или имени ключа конфигурации (терпимо к вводу). */
     private static Mechanic resolve(String mechanicId) {
-        Mechanic mechanic = MechanicRegistry.find(mechanicId.toUpperCase(Locale.ROOT)).orElse(null);
-        if (mechanic == null) {
-            mechanic = MechanicRegistry.byConfigName(mechanicId);
-        }
-        return mechanic;
+        return MechanicRegistry.findLoose(mechanicId);
     }
 
-    private static int toggle(ServerCommandSource source, String mechanicId, boolean enabled) {
-        Mechanic mechanic = MechanicRegistry.find(mechanicId.toUpperCase(Locale.ROOT)).orElse(null);
-        if (mechanic == null) {
-            mechanic = MechanicRegistry.byConfigName(mechanicId);
+    /**
+     * Понятная ошибка «механика не найдена»: подсказывает похожие ID и,
+     * если механика относится к модулю, которого нет на сервере, — какой
+     * jar нужно поставить.
+     */
+    private static void reportMissing(ServerCommandSource source, String mechanicId) {
+        String normalized = MechanicRegistry.normalizeId(mechanicId);
+        String owner = EXPECTED_MODULE.get(normalized);
+        StringBuilder message = new StringBuilder("Механика не найдена: ").append(mechanicId);
+        if (owner != null && !com.solyanka.api.ModuleRegistry.ids().contains(owner)) {
+            message.append("\n§cМодуль «").append(owner)
+                    .append("» не загружен — не установлен его jar (solyanka-")
+                    .append(owner).append("-*.jar).");
+        } else {
+            message.append("\n§7Похожие: ").append(String.join(", ", MechanicRegistry.similar(mechanicId, 6)));
+            message.append("\n§7Полный список: /solyanka list");
         }
+        source.sendError(Text.literal(message.toString()));
+    }
+
+    /** К какому модулю относится механика (даже если её нет в реестре). */
+    private static final java.util.Map<String, String> EXPECTED_MODULE = java.util.Map.of(
+            "C-18", "arrows",
+            "C-24", "enchant", "C-25", "enchant", "C-33", "enchant");
+
+    private static int toggle(ServerCommandSource source, String mechanicId, boolean enabled) {
+        Mechanic mechanic = resolve(mechanicId);
         if (mechanic == null) {
-            source.sendError(Text.literal("Механика не найдена: " + mechanicId));
+            reportMissing(source, mechanicId);
             return 0;
         }
         mechanic.setRuntimeEnabled(enabled);

@@ -73,7 +73,25 @@ public final class SelfTest {
                 ? "эндер-пёрлы: множитель не применяется"
                 : "эндер-пёрлы: множитель включён (mechanics.C23_enderPearl=true)");
 
-        // 5. Модули и механики.
+        // 5. Все ожидаемые модули на месте (частый случай: забыли jar).
+        String[] expectedModules = {"arrows", "enchant", "mobs", "multipliers"};
+        List<String> absentModules = new ArrayList<>();
+        for (String module : expectedModules) {
+            if (!ModuleRegistry.ids().contains(module)) {
+                absentModules.add("solyanka-" + module + "-*.jar");
+            }
+        }
+        (absentModules.isEmpty() ? ok : fail).add(absentModules.isEmpty()
+                ? "модули: ядро + 4 (arrows, enchant, mobs, multipliers)"
+                : "модули: не загружены " + String.join(", ", absentModules));
+
+        // 6. Ключевая механика стрельбы (C-18) зарегистрирована.
+        boolean hasArrowsMechanic = MechanicRegistry.findLoose("C-18") != null;
+        (hasArrowsMechanic ? ok : fail).add(hasArrowsMechanic
+                ? "механика C-18 (стрельба) на месте"
+                : "механика C-18 не зарегистрирована — модуль arrows не загрузился");
+
+        // 7. Модули и механики.
         int modules = ModuleRegistry.ids().size();
         int mechanics = 0;
         for (Mechanic mechanic : MechanicRegistry.all()) {

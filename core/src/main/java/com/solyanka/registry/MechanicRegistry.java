@@ -129,6 +129,62 @@ public final class MechanicRegistry {
         return Optional.ofNullable(BY_ID.get(id));
     }
 
+    /**
+     * Привести ввод игрока к виду «C-18»: понимает «c18», «C 18», «с-18»
+     * (кириллица), лишние пробелы. Возвращает исходную строку, если шаблон
+     * не опознан.
+     */
+    public static String normalizeId(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String value = raw.trim().toUpperCase(java.util.Locale.ROOT)
+                .replace('С', 'C')          // кириллическая «С»
+                .replace(" ", "")
+                .replace("_", "-");
+        if (value.matches("^C-?\\d+$")) {
+            value = value.replace("C", "C-").replace("--", "-");
+        }
+        return value;
+    }
+
+    /**
+     * Поиск механики по «человеческому» вводу: регистр, дефис, кириллица,
+     * имя ключа конфига. Возвращает null, если ничего не найдено.
+     */
+    public static Mechanic findLoose(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        String normalized = normalizeId(raw);
+        Mechanic mechanic = BY_ID.get(normalized);
+        if (mechanic == null) {
+            mechanic = BY_ID.get(raw.trim().toUpperCase(java.util.Locale.ROOT));
+        }
+        if (mechanic == null) {
+            mechanic = byConfigName(raw.trim());
+        }
+        return mechanic;
+    }
+
+    /** Похожие ID (для подсказки в ошибке). */
+    public static List<String> similar(String raw, int limit) {
+        String needle = normalizeId(raw).replace("-", "");
+        List<String> result = new ArrayList<>();
+        for (String id : BY_ID.keySet()) {
+            if (!needle.isEmpty() && id.replace("-", "").contains(needle)) {
+                result.add(id);
+            }
+            if (result.size() >= limit) {
+                break;
+            }
+        }
+        if (result.isEmpty()) {
+            result.addAll(BY_ID.keySet().stream().limit(Math.min(limit, BY_ID.size())).toList());
+        }
+        return result;
+    }
+
     /** Количество зарегистрированных механик. */
     public static int size() {
         return BY_ID.size();
