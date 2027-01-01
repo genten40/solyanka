@@ -376,69 +376,72 @@ public final class SelfTest {
 
         // 20. Кривая силы: требование игрока — на 100× ощущаться как раньше на
         //     10000×, а 1000× и 10000× быть ещё крупнее прежнего потолка.
-        double[] scalingLadder = {10.0, 100.0, 1000.0, 10000.0};
-        int[] fallHeight = new int[scalingLadder.length];
-        boolean fallGrows = true;
-        try {
-            Class<?> fall = Class.forName("com.solyanka.mechanics.FallMechanic");
-            java.lang.reflect.Method launch = fall.getMethod("launchHeight", double.class, double.class);
-            for (int i = 0; i < scalingLadder.length; i++) {
-                fallHeight[i] = ((Number) launch.invoke(null, scalingLadder[i], 120.0)).intValue();
-                if (i > 0 && fallHeight[i] <= fallHeight[i - 1]) {
-                    fallGrows = false;
+        //     Проверки работают только когда модуль multipliers установлен.
+        if (installed.contains("multipliers")) {
+            double[] scalingLadder = {10.0, 100.0, 1000.0, 10000.0};
+            int[] fallHeight = new int[scalingLadder.length];
+            boolean fallGrows = true;
+            try {
+                Class<?> fall = Class.forName("com.solyanka.mechanics.FallMechanic");
+                java.lang.reflect.Method launch = fall.getMethod("launchHeight", double.class, double.class);
+                for (int i = 0; i < scalingLadder.length; i++) {
+                    fallHeight[i] = ((Number) launch.invoke(null, scalingLadder[i], 120.0)).intValue();
+                    if (i > 0 && fallHeight[i] <= fallHeight[i - 1]) {
+                        fallGrows = false;
+                    }
                 }
+            } catch (Throwable t) {
+                fallGrows = false;
             }
-        } catch (Throwable t) {
-            fallGrows = false;
-        }
-        (fallGrows ? ok : fail).add(fallGrows
-                ? String.format("падение: отскок %d/%d/%d/%d блоков (10x/100x/1000x/10000x)",
-                        fallHeight[0], fallHeight[1], fallHeight[2], fallHeight[3])
-                : "падение: отскок не растёт с множителем");
+            (fallGrows ? ok : fail).add(fallGrows
+                    ? String.format("падение: отскок %d/%d/%d/%d блоков (10x/100x/1000x/10000x)",
+                            fallHeight[0], fallHeight[1], fallHeight[2], fallHeight[3])
+                    : "падение: отскок не растёт с множителем");
 
-        int[] bundle = new int[scalingLadder.length];
-        boolean bundleGrows = true;
-        boolean hundredIsOldMax = false;
-        try {
-            Class<?> arrowBundle = Class.forName("com.solyanka.multipliers.ArrowBundle");
-            java.lang.reflect.Method size = arrowBundle.getMethod("bundleSize", double.class);
-            for (int i = 0; i < scalingLadder.length; i++) {
-                bundle[i] = ((Number) size.invoke(null, scalingLadder[i])).intValue();
-                if (i > 0 && bundle[i] <= bundle[i - 1]) {
-                    bundleGrows = false;
+            int[] bundle = new int[scalingLadder.length];
+            boolean bundleGrows = true;
+            boolean hundredIsOldMax = false;
+            try {
+                Class<?> arrowBundle = Class.forName("com.solyanka.multipliers.ArrowBundle");
+                java.lang.reflect.Method size = arrowBundle.getMethod("bundleSize", double.class);
+                for (int i = 0; i < scalingLadder.length; i++) {
+                    bundle[i] = ((Number) size.invoke(null, scalingLadder[i])).intValue();
+                    if (i > 0 && bundle[i] <= bundle[i - 1]) {
+                        bundleGrows = false;
+                    }
                 }
+                // 32 стрелы — это ровно прежний потолок 1.4.x: значит, на 100x
+                // игрок получает то, что раньше давало только 10000x.
+                hundredIsOldMax = bundle[1] == 32;
+            } catch (Throwable t) {
+                bundleGrows = false;
             }
-            // 32 стрелы — это ровно прежний потолок 1.4.x: значит, на 100x
-            // игрок получает то, что раньше давало только 10000x.
-            hundredIsOldMax = bundle[1] == 32;
-        } catch (Throwable t) {
-            bundleGrows = false;
-        }
-        boolean arrowsScaling = bundleGrows && hundredIsOldMax;
-        (arrowsScaling ? ok : fail).add(arrowsScaling
-                ? String.format("сила: 100x даёт %d стрел — как раньше 10000x (пучок %d/%d/%d/%d)",
-                        bundle[1], bundle[0], bundle[1], bundle[2], bundle[3])
-                : String.format("сила: пучок не по кривой (%d/%d/%d/%d, на 100x ожидалось 32)",
-                        bundle[0], bundle[1], bundle[2], bundle[3]));
+            boolean arrowsScaling = bundleGrows && hundredIsOldMax;
+            (arrowsScaling ? ok : fail).add(arrowsScaling
+                    ? String.format("сила: 100x даёт %d стрел — как раньше 10000x (пучок %d/%d/%d/%d)",
+                            bundle[1], bundle[0], bundle[1], bundle[2], bundle[3])
+                    : String.format("сила: пучок не по кривой (%d/%d/%d/%d, на 100x ожидалось 32)",
+                            bundle[0], bundle[1], bundle[2], bundle[3]));
 
-        int[] sphere = new int[scalingLadder.length];
-        boolean sphereGrows = true;
-        try {
-            Class<?> mining = Class.forName("com.solyanka.mechanics.MiningMechanic");
-            java.lang.reflect.Method radius = mining.getMethod("sphereRadius", double.class);
-            for (int i = 0; i < scalingLadder.length; i++) {
-                sphere[i] = ((Number) radius.invoke(null, scalingLadder[i])).intValue();
-                if (i > 0 && sphere[i] <= sphere[i - 1]) {
-                    sphereGrows = false;
+            int[] sphere = new int[scalingLadder.length];
+            boolean sphereGrows = true;
+            try {
+                Class<?> mining = Class.forName("com.solyanka.mechanics.MiningMechanic");
+                java.lang.reflect.Method radius = mining.getMethod("sphereRadius", double.class);
+                for (int i = 0; i < scalingLadder.length; i++) {
+                    sphere[i] = ((Number) radius.invoke(null, scalingLadder[i])).intValue();
+                    if (i > 0 && sphere[i] <= sphere[i - 1]) {
+                        sphereGrows = false;
+                    }
                 }
+            } catch (Throwable t) {
+                sphereGrows = false;
             }
-        } catch (Throwable t) {
-            sphereGrows = false;
+            (sphereGrows ? ok : fail).add(sphereGrows
+                    ? String.format("копка: сфера радиусом %d/%d/%d/%d (10x/100x/1000x/10000x)",
+                            sphere[0], sphere[1], sphere[2], sphere[3])
+                    : "копка: радиус сферы не растёт с множителем");
         }
-        (sphereGrows ? ok : fail).add(sphereGrows
-                ? String.format("копка: сфера радиусом %d/%d/%d/%d (10x/100x/1000x/10000x)",
-                        sphere[0], sphere[1], sphere[2], sphere[3])
-                : "копка: радиус сферы не растёт с множителем");
 
         // 7. Модули и механики.
         int loadedModules = ModuleRegistry.ids().size();
