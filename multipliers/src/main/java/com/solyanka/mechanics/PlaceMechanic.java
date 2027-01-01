@@ -88,7 +88,8 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
         if (available < 1) {
             return ActionResult.PASS;
         }
-        int total = (int) Math.min(Math.min(Math.round(m) * 9L, maxBlocks), available);
+        int total = (int) Math.min(Math.min(com.solyanka.core.Power.curveInt(m, 27, 216, 512, 1000, 1),
+                maxBlocks), available);
         if (total < 1) {
             return ActionResult.PASS;
         }

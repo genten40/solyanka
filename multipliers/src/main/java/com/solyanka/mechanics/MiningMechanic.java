@@ -73,9 +73,7 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
         List<BlockPos> targets;
         int sphereThreshold = Math.max(2, cfgInt("mechanics.C01_sphereThreshold"));
         if (m >= sphereThreshold) {
-            int maxRadius = Math.max(1, cfgInt("mechanics.C01_sphereRadius"));
-            int radius = (int) Math.min(maxRadius, Math.max(1, Math.round(Math.log10(m) * 3.0)));
-            targets = BlockOps.sphere(pos, radius);
+            targets = BlockOps.sphere(pos, sphereRadius(m));
         } else {
             int steps = (int) Math.min(Math.max(1, Math.round(m) / 9 + 1), limit / 9 + 1);
             targets = BlockOps.tunnel3x3(pos.offset(direction), direction, steps);
@@ -94,6 +92,20 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
             TickQueue.submit(() -> RollContext.runInternal(() -> BlockOps.breakBlock(world, player, blockPos, true)));
         }
         return true;
+    }
+
+    /**
+     * Радиус сферы копки по общей кривой: 10× → 5, 100× → 10, 1000× → 12,
+     * 10000× → 14 (потолок {@code mechanics.C01_sphereRadius}).
+     *
+     * <p>Прежний максимум был {@code 3·log10(m)} с потолком 10, то есть
+     * 10000× давал радиус 10 — теперь столько же даёт 100×, как и просил
+     * игрок, а выше радиус ещё растёт (12 и 14).
+     */
+    public static int sphereRadius(double m) {
+        int maxRadius = Math.max(1, com.solyanka.config.ConfigManager.get()
+                .getInt("mechanics.C01_sphereRadius"));
+        return Math.min(maxRadius, com.solyanka.core.Power.curveInt(m, 5, 10, 12, 14, 1));
     }
 
     /** Направление взгляда игрока, приведённое к оси. */

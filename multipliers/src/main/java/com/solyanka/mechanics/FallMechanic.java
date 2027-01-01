@@ -23,22 +23,55 @@ public final class FallMechanic extends AbstractMechanic implements FallDamageLi
         super("C-04", "C04_fall_damage");
     }
 
+    /**
+     * Высота отскока в блоках — по общей кривой силы.
+     *
+     * <p>10× → 6 блоков, 100× → 20, 1000× → 45, 10000× → 80 (потолок
+     * {@code mechanics.C04_maxLaunch}). Раньше высота считалась как
+     * {@code min(m·0.42, 3.0)} по скорости, то есть упиралась в 3.0 уже
+     * на 8× — из-за этого 1.5× и 173× ощущались одинаково.
+     */
+    public static double launchHeight(double m, double maxBlocks) {
+        double height = com.solyanka.core.Power.curve(m, 6.0, 20.0, 45.0, 80.0);
+        return Math.min(height, Math.max(1.0, maxBlocks));
+    }
+
+    /** Вертикальная скорость подброса под нужную высоту (g ≈ 0.08 блок/тик²). */
+    public static double launchVelocity(double heightBlocks) {
+        return Math.min(4.0, 0.4 * Math.sqrt(Math.max(0.0, heightBlocks)));
+    }
+
     @Override
     public boolean cancelsFallDamage(ServerPlayerEntity player, float fallDistance, double m) {
         if (m <= 1.0 || fallDistance < 3.0f) {
+            // Ниже трёх блоков ванильное падение и так не бьёт — множителю
+            // нечего прощать. Это и есть ответ на «упал и не понял, что было».
             return false;
         }
-        double maxLaunch = Math.max(1, cfgInt("mechanics.C04_maxLaunch"));
-        double launch = Math.min(m, maxLaunch);
-        // Скорость подброса ограничена физикой: 1 блок ≈ 0.42 м/с вверх.
-        double velocity = Math.min(launch * 0.42, 3.0);
+        double height = launchHeight(m, cfgInt("mechanics.C04_maxLaunch"));
+        double velocity = launchVelocity(height);
         player.setVelocity(player.getVelocity().x, velocity, player.getVelocity().z);
         player.velocityModified = true;
         player.fallDistance = 0.0f;
-        int duration = 100 + (int) Math.min(launch * 4, 400);
-        if (m >= 3.0) {
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, duration, 0,
-                    false, true, true));
+        // Slow Falling теперь всегда: отскок на 80 блоков без него — это смерть,
+        // а не удача. Длительность — по высоте.
+        int duration = (int) Math.min(1200, 60 + height * 8);
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, duration, 0,
+                false, true, true));
+        // Отскок должен быть ВИДЕН и СЛЫШЕН: раньше на 1.5× и на 173× экран
+        // показывал одно и то же «ничего».
+        com.solyanka.core.Mishap.particles(player,
+                net.minecraft.particle.ParticleTypes.CLOUD, 8 + (int) Math.min(48, height));
+        player.getWorld().playSound(null, player.getBlockPos(),
+                net.minecraft.sound.SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH,
+                net.minecraft.sound.SoundCategory.PLAYERS,
+                (float) Math.min(1.0, 0.4 + height / 100.0), 1.0f);
+        if (height >= 6.0) {
+            player.sendMessage(net.minecraft.text.Text.translatable(
+                            "solyanka.fall.launch",
+                            com.solyanka.core.MultiplierRoll.format(m),
+                            String.format(java.util.Locale.ROOT, "%.0f", height))
+                    .formatted(net.minecraft.util.Formatting.AQUA), true);
         }
         return true;
     }

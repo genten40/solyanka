@@ -76,13 +76,16 @@ public final class ArrowBundle {
     }
 
     /**
-     * Сколько стрел в пучке: растёт с порядком множителя.
-     * 10× → ~8, 100× → ~16, 1000× → ~24, 10000× → 32 (кап {@code mechanics.C18_maxArrows}).
+     * Сколько стрел в пучке — по общей кривой силы ({@link com.solyanka.core.Power}).
+     *
+     * <p>Якоря: 10× → 8, 100× → 32, 1000× → 48, 10000× → 64.
+     * Прежний максимум (32) теперь достигается уже на 100× — это требование
+     * игрока «100× должно ощущаться как раньше 10000×», а выше 100× пучок
+     * продолжает расти, пока хватает потолка {@code mechanics.C18_maxArrows}.
      */
     public static int bundleSize(double m) {
         int cap = Math.max(2, ConfigManager.get().getInt("mechanics.C18_maxArrows"));
-        long count = Math.round(Math.log10(Math.max(1.0, m)) * 8.0);
-        return (int) Math.max(2, Math.min(count, cap));
+        return Math.min(cap, com.solyanka.core.Power.curveInt(m, 8, 32, 48, 64, 2));
     }
 
     /**
@@ -219,16 +222,16 @@ public final class ArrowBundle {
             return;
         }
         double m = Math.max(1.0, data.solyanka$getDouble(KEY_MULT));
-        double logs = Math.log10(m);
-        double base = ConfigManager.get().getDouble("mechanics.C18_explosionRadiusBase");
-        double perLog = ConfigManager.get().getDouble("mechanics.C18_explosionRadiusPerLog");
+        // Радиус и сила — по общей кривой: 10× → 3.5, 100× → 7.3 (прежний
+        // максимум!), 1000× → 12, 10000× → 18. Потолки из конфига остаются
+        // последней страховкой. Ключи …RadiusBase/…PerLog больше не используются
+        // (оставлены, чтобы не ломать старые конфиги).
         double maxRadius = ConfigManager.get().getDouble("mechanics.C18_explosionRadiusMax");
-        float radius = (float) Math.min(maxRadius, base + perLog * logs);
-        // Сила взрыва тоже растёт с порядком множителя: 1000× и 10000× отличаются на глаз.
-        double powerBase = ConfigManager.get().getDouble("mechanics.C18_explosionPowerBase");
-        double powerPerLog = ConfigManager.get().getDouble("mechanics.C18_explosionPowerPerLog");
         double powerMax = ConfigManager.get().getDouble("mechanics.C18_explosionPowerMax");
-        float power = (float) Math.max(0.5, Math.min(powerMax, powerBase + powerPerLog * logs));
+        float radius = (float) Math.min(maxRadius,
+                com.solyanka.core.Power.curve(m, 3.5, 7.3, 12.0, 18.0));
+        float power = (float) Math.max(0.5, Math.min(powerMax,
+                com.solyanka.core.Power.curve(m, 3.5, 8.0, 14.0, 22.0)));
 
         double x = arrow.getX();
         double y = arrow.getBodyY(0.5);

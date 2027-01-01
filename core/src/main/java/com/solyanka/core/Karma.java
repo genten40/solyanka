@@ -219,12 +219,19 @@ public final class Karma {
 
     /** 1000× и выше: «Дар Солянки» — уникальное событие, а не просто число. */
     private static void bless(ServerPlayerEntity player, double m) {
-        int ticks = 30 * 20;
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, ticks, 1, false, true, true));
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, ticks, 1, false, true, true));
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, ticks, 1, false, true, true));
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, ticks, 2, false, true, true));
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, ticks, 0, false, true, true));
+        // ВАЖНО: здесь больше нет Регенерации/Скорости/Спешки. Множитель обязан
+        // менять параметры СВОЕГО действия, а не навешивать посторонние эффекты:
+        // при стрельбе на 10000x должны меняться стрелы, а не игрок.
+        // Остаются только признаки события — титул, звук, частицы, строка в чате.
+        // Вернуть прежние бафы можно ключом balance.extremeEffects = true.
+        if (ConfigManager.get().getBool("balance.extremeEffects")) {
+            int ticks = 30 * 20;
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, ticks, 1, false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, ticks, 1, false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, ticks, 1, false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, ticks, 2, false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, ticks, 0, false, true, true));
+        }
         // Редкое событие остаётся в чате — титул исчезает, а это можно перечитать.
         player.sendMessage(Text.translatable("solyanka.karma.mythic.chat", format(m))
                 .formatted(Formatting.LIGHT_PURPLE), false);
@@ -252,11 +259,15 @@ public final class Karma {
 
     /** 0.001× и ниже: «Карма» — самое худшее, что бывает в моде. */
     private static void curse(ServerPlayerEntity player, double m) {
-        hurtLater(player, m, 5.0);
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 15 * 20, 1, false, true, true));
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 12 * 20, 0, false, true, true));
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 20 * 20, 0, false, true, true));
-        player.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 10 * 20, 0, false, true, true));
+        // То же правило в обратную сторону: на 0.001x наказывает механика
+        // (своим провалом), а не общий «кармический» набор эффектов поверх неё.
+        if (ConfigManager.get().getBool("balance.extremeEffects")) {
+            hurtLater(player, m, 5.0);
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 15 * 20, 1, false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 12 * 20, 0, false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 20 * 20, 0, false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 10 * 20, 0, false, true, true));
+        }
         player.sendMessage(Text.translatable("solyanka.karma.curse.chat", format(m))
                 .formatted(Formatting.DARK_RED), false);
         playSound(player, SoundEvents.ENTITY_WITHER_HURT, 0.7f, 0.5f);

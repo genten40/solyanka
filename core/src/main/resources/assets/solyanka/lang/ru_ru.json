@@ -85,5 +85,6 @@
   "solyanka.tier.soft": "слабо",
   "solyanka.tier.medium": "ощутимо",
   "solyanka.tier.hard": "тяжело",
-  "solyanka.tier.catastrophe": "катастрофа"
+  "solyanka.tier.catastrophe": "катастрофа",
+  "solyanka.fall.launch": "Падение прощено: отбросило на %2$s блоков (%1$s)"
 }

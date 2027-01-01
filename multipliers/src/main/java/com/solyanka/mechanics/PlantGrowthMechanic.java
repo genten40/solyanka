@@ -67,8 +67,9 @@ public final class PlantGrowthMechanic extends AbstractMechanic implements Block
         int maxStages = Math.max(1, cfgInt("mechanics.C09_maxStages"));
         int maxRadius = Math.max(1, cfgInt("mechanics.C09_maxRadius"));
         int maxBlocks = Math.max(1, cfgInt("mechanics.C09_maxBlocks"));
-        int stages = (int) Math.min(Math.round(m), maxStages);
-        int radius = (int) Math.min(Math.round(m), maxRadius);
+        // Раньше было round(m) с потолком: на 100× и 10000× одинаково.
+        int stages = Math.min(maxStages, com.solyanka.core.Power.curveInt(m, 4, 10, 14, 16, 1));
+        int radius = Math.min(maxRadius, com.solyanka.core.Power.curveInt(m, 4, 9, 13, 16, 1));
         BlockPos center = hit.getBlockPos();
         com.solyanka.core.TickQueue.submit(() -> com.solyanka.core.RollContext.runInternal(
                 () -> GrowthHelper.growArea(world, center, radius, stages, world.random, maxBlocks)));

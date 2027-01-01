@@ -48,10 +48,15 @@ public final class ConfigManager {
     public static synchronized void load() {
         SolyankaConfig merged = SolyankaConfig.defaults();
         boolean created = false;
+        boolean oldSchema = false;
+        boolean migrated = false;
         try {
             if (Files.exists(CONFIG_PATH)) {
                 String text = Files.readString(CONFIG_PATH, StandardCharsets.UTF_8);
                 Map<String, Object> parsed = parseToml(text);
+                // Конфиг без отметки версии — от 1.4.x и старше: потолки в нём
+                // старые, и без обновления новые эффекты упрутся в них.
+                oldSchema = !parsed.containsKey("config.version");
                 for (Map.Entry<String, Object> entry : parsed.entrySet()) {
                     String key = entry.getKey();
                     Object value = entry.getValue();
@@ -71,12 +76,20 @@ public final class ConfigManager {
         }
 
         applyPreset(merged);
+        if (oldSchema || merged.getInt("config.version") < SCHEMA_VERSION) {
+            migrated = migrate(merged);
+        }
         validate(merged);
         config = merged;
 
         // Побочные эффекты применения конфигурации.
         BlockOps.reloadProtectedBlocks(merged.getStr("performance.extraProtectedBlocks"));
 
+        if (migrated) {
+            save(merged);
+            SolyankaMod.LOGGER.info("[Solyanka] Конфиг обновлён до схемы {}: подняты потолки силы",
+                    SCHEMA_VERSION);
+        }
         if (created) {
             save(merged);
             SolyankaMod.LOGGER.info("[Solyanka] Создан файл конфигурации по умолчанию: {}", CONFIG_PATH);
@@ -84,6 +97,65 @@ public final class ConfigManager {
             SolyankaMod.LOGGER.info("[Solyanka] Конфигурация загружена: preset={}, master={}, enchant.mode={}",
                     merged.getStr("preset"), merged.getBool("master"), merged.getStr("enchant.mode"));
         }
+    }
+
+    /** Текущая версия схемы конфига (см. {@link #migrate}). */
+    private static final int SCHEMA_VERSION = 2;
+
+    /**
+     * Обновление конфига со старой схемы.
+     *
+     * <p>Зачем: значения по умолчанию изменились (выше потолки силы у стрел,
+     * копки, постройки, дропа), но в уже созданном {@code solyanka.toml}
+     * лежат старые. Без обновления игрок поставил бы новый jar и не увидел
+     * никакой разницы — мод честно упёрся бы в старые потолки.
+     *
+     * <p>Правило: обновляем только те ключи, где стоит РОВНО прежнее значение
+     * по умолчанию. Если игрок задал своё — не трогаем.
+     */
+    private static boolean migrate(SolyankaConfig c) {
+        boolean changed = false;
+        changed |= upgradeInt(c, "mechanics.C18_maxArrows", 32, 64);
+        changed |= upgradeDouble(c, "mechanics.C18_explosionRadiusMax", 8.0, 18.0);
+        changed |= upgradeDouble(c, "mechanics.C18_explosionPowerMax", 12.0, 22.0);
+        changed |= upgradeInt(c, "mechanics.C05_maxBlocks", 64, 1000);
+        changed |= upgradeInt(c, "mechanics.C01_sphereRadius", 10, 14);
+        changed |= upgradeInt(c, "mechanics.C01_maxBlocks", 4096, 8192);
+        changed |= upgradeInt(c, "performance.maxQueueBlocks", 4096, 8192);
+        changed |= upgradeInt(c, "mechanics.C30_maxRadius", 32, 48);
+        changed |= upgradeInt(c, "mechanics.C04_maxLaunch", 64, 120);
+        if (c.has("config.version")) {
+            if (c.getInt("config.version") != SCHEMA_VERSION) {
+                c.setRaw("config.version", SCHEMA_VERSION);
+                changed = true;
+            }
+        } else {
+            c.setRaw("config.version", SCHEMA_VERSION);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static boolean upgradeInt(SolyankaConfig c, String key, int oldValue, int newValue) {
+        if (!c.has(key) || !(c.get(key) instanceof Number number)) {
+            return false;
+        }
+        if (Math.abs(number.doubleValue() - oldValue) > 1e-9) {
+            return false;
+        }
+        c.setRaw(key, newValue);
+        return true;
+    }
+
+    private static boolean upgradeDouble(SolyankaConfig c, String key, double oldValue, double newValue) {
+        if (!c.has(key) || !(c.get(key) instanceof Number number)) {
+            return false;
+        }
+        if (Math.abs(number.doubleValue() - oldValue) > 1e-9) {
+            return false;
+        }
+        c.setRaw(key, newValue);
+        return true;
     }
 
     /**
