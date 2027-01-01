@@ -121,7 +121,7 @@ public final class ActionbarNotifier {
     private static MutableText compose(String mechanicId, double m) {
         MutableText text = Text.empty();
         if (m < 1.0) {
-            text.append(stepMark(m));
+            text.append(stepMark(m)).append(tierWord(m));
         }
         text.append(Text.literal(MultiplierRoll.format(m)).formatted(colorFor(m), Formatting.BOLD))
                 .append(Text.literal(" "))
@@ -143,6 +143,24 @@ public final class ActionbarNotifier {
             case MEDIUM -> Text.literal("▲ ").formatted(Formatting.RED);
             case HARD -> Text.literal("▲▲ ").formatted(Formatting.DARK_RED, Formatting.BOLD);
             case CATASTROPHE, NONE -> Text.literal("☠ ").formatted(Formatting.DARK_RED, Formatting.BOLD);
+        };
+    }
+
+    /**
+     * Слово-ступень на экране. Показывается только там, где последствия
+     * серьёзные («тяжело», «катастрофа»): на мелочи хватает значка, иначе
+     * строка Actionbar не влезает в экран.
+     */
+    public static MutableText tierWord(double m) {
+        if (m >= 1.0) {
+            return Text.empty();
+        }
+        return switch (Mishap.tier(m)) {
+            case HARD -> Text.translatable("solyanka.tier.hard").append(" ")
+                    .formatted(Formatting.DARK_RED);
+            case CATASTROPHE, NONE -> Text.translatable("solyanka.tier.catastrophe").append(" ")
+                    .formatted(Formatting.DARK_PURPLE);
+            default -> Text.empty();
         };
     }
 

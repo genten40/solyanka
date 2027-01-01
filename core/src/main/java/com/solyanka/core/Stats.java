@@ -16,6 +16,8 @@ public final class Stats {
     private static final AtomicLong exactlyOne = new AtomicLong();
     private static final AtomicLong aboveOne = new AtomicLong();
     private static final AtomicLong belowOne = new AtomicLong();
+    /** Сколько раз сработала компенсация (неудача отзеркалена в удачу). */
+    private static final AtomicLong pityCount = new AtomicLong();
     private static final Map<String, AtomicLong> perMechanic = new LinkedHashMap<>();
     private static final Map<MultiplierRoll.Tier, AtomicLong> perTier = new LinkedHashMap<>();
 
@@ -42,6 +44,11 @@ public final class Stats {
         }
     }
 
+    /** Отметить срабатывание компенсации (pity). */
+    public static void recordPity() {
+        pityCount.incrementAndGet();
+    }
+
     public static void recordSuppressed() {
         totalSuppressed.incrementAndGet();
     }
@@ -64,6 +71,15 @@ public final class Stats {
         long total = totalRolls.get();
         return total <= 0 ? 0.0 : exactlyOne.get() * 100.0 / total;
     }
+    /**
+     * Сколько раз компенсация превратила неудачу в удачу.
+     *
+     * <p>Из-за неё фактическая доля «меньше 1» на сервере ниже табличной:
+     * серия из трёх провалов заканчивается удачей. «Ровно 1×» это не меняет —
+     * поэтому 70 % остаются 70 %.
+     */
+    public static long pity() { return pityCount.get(); }
+
     public static double maxSeen() { return maxSeen; }
     public static double minSeen() { return minSeen; }
 
@@ -86,6 +102,7 @@ public final class Stats {
         exactlyOne.set(0);
         aboveOne.set(0);
         belowOne.set(0);
+        pityCount.set(0);
         perMechanic.clear();
         perTier.clear();
         maxSeen = 1.0;

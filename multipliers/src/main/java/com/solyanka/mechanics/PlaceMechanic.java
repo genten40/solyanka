@@ -68,8 +68,13 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
                     }
                     Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_STONE_PLACE, 0.6f, 0.7f);
                     if (com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD)) {
-                        // Задел инструмент о камень — край блока сколот, рука болит.
-                        Mishap.wearMainHand(player, m, 1.5);
+                        // Блок в руке не имеет прочности — изнашивать нечего.
+                        // Вместо «мёртвого» износа при тяжёлом провале из стака
+                        // выпадает и разбивается ещё один блок.
+                        if (!player.getAbilities().creativeMode) {
+                            ItemHelper.consume(player, blockItem, 1);
+                        }
+                        Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_STONE_BREAK, 0.7f, 1.2f);
                     }
                 }
                 return ActionResult.SUCCESS;

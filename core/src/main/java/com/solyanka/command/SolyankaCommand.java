@@ -161,24 +161,37 @@ public final class SolyankaCommand {
         }
         source.sendFeedback(() -> SolyankaText.of("§6Solyanka §7— последние броски (сверху свежие):"), false);
         for (var entry : entries) {
+            // Текст собирается как Text, а не как строка: название механики и
+            // текст провала — переводимые ключи, и переводит их КЛИЕНТ.
+            // Сервер их не знает и вернул бы сырой ключ «solyanka.fail.C18…».
             long seconds = com.solyanka.core.RollLog.secondsAgo(player, entry);
             String when = seconds < 60 ? (seconds + " с назад") : ((seconds / 60) + " мин назад");
-            String mark = entry.value() < 1.0 ? "§c" : (entry.value() > 1.0 ? "§a" : "§7");
-            StringBuilder line = new StringBuilder();
-            line.append("§8").append(String.format(Locale.ROOT, "%-9s", when)).append(' ');
-            line.append(mark).append(String.format(Locale.ROOT, "%-8s",
-                    com.solyanka.core.MultiplierRoll.format(entry.value()))).append(' ');
-            line.append("§f").append(com.solyanka.core.ActionbarNotifier.mechanicName(entry.mechanicId()).getString());
+            net.minecraft.util.Formatting mark = entry.value() < 1.0
+                    ? net.minecraft.util.Formatting.RED
+                    : (entry.value() > 1.0 ? net.minecraft.util.Formatting.GREEN
+                    : net.minecraft.util.Formatting.GRAY);
+            net.minecraft.text.MutableText row = Text.empty()
+                    .append(Text.literal(String.format(Locale.ROOT, "%-10s", when))
+                            .formatted(net.minecraft.util.Formatting.DARK_GRAY))
+                    .append(Text.literal(String.format(Locale.ROOT, "%-9s",
+                            com.solyanka.core.MultiplierRoll.format(entry.value()))).formatted(mark))
+                    .append(com.solyanka.core.ActionbarNotifier.mechanicName(entry.mechanicId())
+                            .copy().formatted(net.minecraft.util.Formatting.WHITE));
             if (entry.value() < 1.0) {
-                line.append(" §7— §c")
-                        .append(com.solyanka.core.ActionbarNotifier.failureText(entry.mechanicId()).getString());
+                row.append(Text.literal(" — ").formatted(net.minecraft.util.Formatting.DARK_GRAY))
+                        .append(com.solyanka.core.ActionbarNotifier.stepMark(entry.value())
+                                .copy().formatted(net.minecraft.util.Formatting.DARK_RED))
+                        .append(com.solyanka.core.ActionbarNotifier.failureText(entry.mechanicId())
+                                .copy().formatted(net.minecraft.util.Formatting.RED));
             } else if (entry.value() == 1.0) {
-                line.append(" §8(ровно 1x — так и должно быть чаще всего)");
+                row.append(Text.literal(" (ровно 1x — так и должно быть чаще всего)")
+                        .formatted(net.minecraft.util.Formatting.DARK_GRAY));
             }
             if (entry.forced()) {
-                line.append(" §8[принудительно]");
+                row.append(Text.literal(" [принудительно]")
+                        .formatted(net.minecraft.util.Formatting.DARK_AQUA));
             }
-            source.sendFeedback(() -> SolyankaText.of(line.toString()), false);
+            source.sendFeedback(() -> row, false);
         }
         source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
                 "§7Всего за сессию: §f%d§7 бросков, ровно 1x — §f%.2f %%§7 (цель 70 %%), "
@@ -269,10 +282,18 @@ public final class SolyankaCommand {
         source.sendFeedback(() -> SolyankaText.of(
                 "    §5☠ §5катастрофа §7x≤0.01 — 20–40 HP, без брони насмерть, инструмент ломается"), false);
         source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
-                "  §7компенсация: %s (серия %d)   штрафы за неудачу: %s",
+                "  §7компенсация: %s (серия %d, сработала §f%d§7 раз)   штрафы за неудачу: %s",
                 ConfigManager.get().getBool("multiplier.pityEnabled") ? "§aвкл" : "§cвыкл",
                 Math.max(1, ConfigManager.get().getInt("multiplier.pityStreak")),
+                Stats.pity(),
                 ConfigManager.get().getBool("balance.penalties") ? "§aвкл" : "§cвыкл")), false);
+        if (Stats.pity() > 0) {
+            // Честно объясняем расхождение с таблицей: компенсация лечит серии
+            // провалов, поэтому «меньше 1» на сервере ниже 13 %.
+            source.sendFeedback(() -> SolyankaText.of(
+                    "  §8компенсация не трогает ровно 1x, поэтому 70 % остаются 70 %; "
+                            + "она сокращает долю «меньше 1»"), false);
+        }
         return 1;
     }
 

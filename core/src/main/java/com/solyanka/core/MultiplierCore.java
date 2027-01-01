@@ -183,6 +183,7 @@ public final class MultiplierCore {
         }
         // Серия набралась — отзеркаливаем неудачу в удачу того же порядка.
         streaks.put(group, 0);
+        Stats.recordPity();
         double mirrored = 1.0 / Math.max(m, MultiplierRoll.MIN);
         return Math.max(1.05, Math.min(mirrored, MultiplierRoll.MAX));
     }
@@ -194,7 +195,9 @@ public final class MultiplierCore {
             BAD_STREAK.remove(player.getUuid());
             Karma.forget(player.getUuid());
             Mishap.forget(player.getUuid());
-            RollLog.clear(player.getUuid());
+            // История бросков НЕ чистится при выходе: игрок как раз после
+            // перезахода чаще всего и спрашивает «а что вообще выпадало».
+            // Она переживёт релог и очистится при остановке сервера.
         }
     }
 

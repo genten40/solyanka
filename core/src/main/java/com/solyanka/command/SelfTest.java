@@ -331,6 +331,43 @@ public final class SelfTest {
                         shownSoft, markSoft.trim(), shownDeep, markDeep.trim())
                 : "вид: x0.5 и x0.001 выглядят одинаково — игрок не отличит провал от катастрофы");
 
+        // 19.1 Тексты провалов: у каждой механики есть своя фраза, и все фразы
+        //      разные. Проверка читает языковой файл прямо из jar — так видно,
+        //      что переименование механики не оставило провал без подписи.
+        try (java.io.InputStream in = SelfTest.class
+                .getResourceAsStream("/assets/solyanka/lang/ru_ru.json")) {
+            if (in == null) {
+                fail.add("язык: файл ru_ru.json не найден в jar — игрок увидит сырые ключи");
+            } else {
+                String json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                java.util.List<String> withoutText = new ArrayList<>();
+                for (Mechanic mechanic : MechanicRegistry.all()) {
+                    if (!json.contains("\"solyanka.fail." + mechanic.configName() + "\"")) {
+                        withoutText.add(mechanic.id());
+                    }
+                }
+                java.util.Map<String, String> seen = new java.util.HashMap<>();
+                java.util.List<String> same = new ArrayList<>();
+                java.util.regex.Matcher textMatcher = java.util.regex.Pattern
+                        .compile("\"solyanka\\.fail\\.([A-Za-z0-9_]+)\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
+                int texts = 0;
+                while (textMatcher.find()) {
+                    texts++;
+                    String previous = seen.put(textMatcher.group(2), textMatcher.group(1));
+                    if (previous != null) {
+                        same.add(previous + "/" + textMatcher.group(1));
+                    }
+                }
+                boolean textsOk = withoutText.isEmpty() && same.isEmpty() && texts >= 35;
+                (textsOk ? ok : fail).add(textsOk
+                        ? "подписи провалов: " + texts + " разных фраз, у каждой механики своя"
+                        : "подписи провалов: без текста " + withoutText
+                                + (same.isEmpty() ? "" : ", одинаковые у " + same));
+            }
+        } catch (java.io.IOException ex) {
+            fail.add("язык: не удалось прочитать ru_ru.json — " + ex.getClass().getSimpleName());
+        }
+
         // 19. История бросков: игрок должен уметь посмотреть, что выпало.
         boolean history = com.solyanka.core.RollLog.CAPACITY >= 5;
         (history ? ok : fail).add(history
