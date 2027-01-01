@@ -112,6 +112,25 @@ public abstract class AbstractMechanic implements Mechanic {
         return MultiplierCore.roll(player, id, false);
     }
 
+    /**
+     * Включены ли «штрафы за неудачу» ({@code balance.penalties}).
+     *
+     * <p>Если выключены, при m < 1 механика просто не даёт бонуса — как в 1.2.x.
+     * Если включены (по умолчанию), неудачный бросок даёт ощутимый минус:
+     * меньше дропа, слабее удар, потерянный предмет и так далее.
+     */
+    protected boolean penaltiesOn() {
+        return ConfigManager.get().getBool("balance.penalties");
+    }
+
+    /**
+     * Бросок «испортился»: m < 1 и штрафы включены.
+     * Удобная проверка для механик, у которых есть только бонусная ветка.
+     */
+    protected boolean unlucky(double m) {
+        return m < 1.0 && penaltiesOn();
+    }
+
     /** Доступна ли механика прямо сейчас (без броска). */
     protected boolean active() {
         return isEnabled();

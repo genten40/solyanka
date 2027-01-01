@@ -33,7 +33,18 @@ public final class SleepMechanic extends AbstractMechanic implements PlayerTickL
             return;
         }
         double m = roll(player);
-        if (m <= 1.0) {
+        if (m < 1.0) {
+            // Неудача: кошмар — сон не даёт бонусов, зато вешает слабость.
+            if (!penaltiesOn()) {
+                return;
+            }
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 200, 0,
+                    false, true, true));
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 160, 0,
+                    false, true, true));
+            return;
+        }
+        if (m == 1.0) {
             return;
         }
         int ticks = Math.max(100, cfgInt("mechanics.C35_bonusTicks"));

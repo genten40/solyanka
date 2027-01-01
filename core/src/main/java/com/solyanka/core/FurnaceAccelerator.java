@@ -49,6 +49,19 @@ public final class FurnaceAccelerator {
         BOOSTS.add(new Boost(immutable, Math.max(1, factor), Math.max(1, ticks)));
     }
 
+    /**
+     * Замедлить плавку/варку (неудача C-15): прогресс откатывается назад.
+     * Раньше при m &lt; 1 печка просто работала как обычно.
+     */
+    public static void slow(ServerWorld world, BlockPos pos, int strength, int ticks) {
+        BlockPos immutable = pos.toImmutable();
+        if (!world.isChunkLoaded(immutable.getX() >> 4, immutable.getZ() >> 4)) {
+            return;
+        }
+        // factor = 0 → delta = -1: прогресс уходит на тик назад.
+        BOOSTS.add(new Boost(immutable, -Math.max(0, strength), Math.max(1, ticks)));
+    }
+
     /** Вызывается раз в серверный тик для каждого мира. */
     public static void tick(ServerWorld world) {
         if (BOOSTS.isEmpty()) {
@@ -78,11 +91,12 @@ public final class FurnaceAccelerator {
 
     private static void apply(ServerWorld world, Boost boost) {
         BlockEntity blockEntity = world.getBlockEntity(boost.pos);
+        int delta = boost.factor - 1;
         if (blockEntity instanceof AbstractFurnaceBlockEntity furnace) {
             AbstractFurnaceBlockEntityAccessor accessor = (AbstractFurnaceBlockEntityAccessor) furnace;
             int cookTime = accessor.solyanka$getCookTime();
             if (cookTime > 0) {
-                accessor.solyanka$setCookTime(cookTime + boost.factor - 1);
+                accessor.solyanka$setCookTime(Math.max(0, cookTime + delta));
                 furnace.markDirty();
             }
             return;
@@ -91,7 +105,7 @@ public final class FurnaceAccelerator {
             BrewingStandBlockEntityAccessor accessor = (BrewingStandBlockEntityAccessor) stand;
             int brewTime = accessor.solyanka$getBrewTime();
             if (brewTime > 0) {
-                accessor.solyanka$setBrewTime(Math.max(1, brewTime - (boost.factor - 1)));
+                accessor.solyanka$setBrewTime(Math.max(1, brewTime - delta));
                 stand.markDirty();
             }
         }

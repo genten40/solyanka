@@ -54,11 +54,12 @@ public abstract class ExplosionMixin {
             return;
         }
         double multiplier = data.solyanka$getDouble("explosionPower");
-        if (multiplier <= 1.0) {
+        if (multiplier == 1.0 || multiplier <= 0.0) {
             return;
         }
         int configuredMax = com.solyanka.config.ConfigManager.get().getInt("mechanics.C19_maxRadius");
         float maxRadius = configuredMax > 0 ? Math.min(configuredMax, 32) : 32.0f;
-        this.power = Math.min(this.power * (float) multiplier, maxRadius);
+        // multiplier < 1 — неудачный бросок: взрыв слабее обычного.
+        this.power = (float) Math.max(0.05, Math.min(this.power * multiplier, maxRadius));
     }
 }

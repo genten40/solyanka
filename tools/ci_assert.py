@@ -64,6 +64,10 @@ def main() -> int:
     check(f"/solyanka list отдаёт 35 механик (найдено {len(ids)})", len(ids) >= 35,
           listing[:200])
 
+    balance = smoke.get("solyanka balance", "")
+    check("/solyanka balance показывает удачу и неудачу",
+          "удача" in balance and "неудача" in balance, balance[:300])
+
     modules = smoke.get("solyanka modules", "")
     for mod in ("multipliers", "enchant", "mobs", "arrows"):
         check(f"модуль {mod} загружен", mod in modules, modules[:300])

@@ -74,13 +74,23 @@ public final class SolyankaConfig {
 
         // ---------------------- Модуль B: множители --------------------
         c.putStr("multiplier.weights", "default_table",
-                "Таблица весов: default_table | chaos_table | apocalypse_table");
+                "Таблица весов: default_table (удача 45 % / неудача 45 % / ровно 1x 10 %)"
+                        + " | classic_table (как в 1.2.x: 80 % ровно 1x)"
+                        + " | chaos_table | apocalypse_table");
         c.putBool("multiplier.messages", true, "Показывать сообщение в Actionbar о выпавшем множителе");
         c.putBool("multiplier.sounds", true, "Проигрывать звук при множителе, отличном от 1.0");
         c.putBool("multiplier.allowMobActions", false, "Разрешить броски для действий мобов (по умолчанию выкл.)");
         c.putBool("multiplier.allowAutomation", false, "Разрешить броски для воронок/диспенсеров/автоферм");
         c.putInt("multiplier.actionRollTicks", 2,
                 "Сколько тиков общий множитель действия считается «тем же» действием");
+        c.putBool("multiplier.pityEnabled", true,
+                "Компенсация: после серии неудач следующий бросок становится удачным");
+        c.putInt("multiplier.pityStreak", 3,
+                "Компенсация: сколько неудач подряд терпеть до гарантированной удачи");
+
+        // --------- Баланс удачи и неудачи: штрафы у механик ------------
+        c.putBool("balance.penalties", true,
+                "Неудачный множитель (m < 1) даёт ощутимый штраф, а не просто отсутствие бонуса");
 
         // ------------------- Производительность и защита ---------------
         c.putInt("performance.blocksPerTick", 256, "Лимит блоков на тик для массовых операций");
@@ -217,6 +227,11 @@ public final class SolyankaConfig {
         c.putDouble("mechanics.C18_explosionPowerMax", 12.0, "C-18: максимум силы взрыва стрелы");
         c.putDouble("mechanics.C18_maxDamage", 1000000.0, "C-18: потолок урона одной стрелы");
         c.putInt("mechanics.C19_maxRadius", 32, "C-19: кап радиуса взрыва");
+        c.putDouble("mechanics.C19_minPower", 0.15, "C-19: минимум силы взрыва при неудаче (доля)");
+        c.putDouble("mechanics.C20_maxWear", 20.0, "C-20: во сколько раз быстрее изнашивается щит при неудаче");
+        c.putDouble("mechanics.C26_dragFactor", 0.5, "C-26: доля скорости элитр при неудаче");
+        c.putDouble("mechanics.C28_minFactor", 0.25, "C-28: минимальная доля скорости при неудаче");
+        c.putDouble("mechanics.C34_maxIncrease", 20.0, "C-34: во сколько раз больше урона по игроку при неудаче");
         c.putBool("mechanics.C23_enderPearl", false,
                 "C-23: действует ли множитель на эндер-пёрл (по умолчанию нет)");
         c.putInt("mechanics.C23_maxTeleport", 64, "C-23: кап дополнительной дистанции телепортации");

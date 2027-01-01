@@ -22,7 +22,10 @@ public final class EnchantingMechanic extends AbstractMechanic implements Enchan
     @Override
     public List<EnchantmentLevelEntry> modifyOffers(ServerPlayerEntity player, List<EnchantmentLevelEntry> entries,
                                                     double m) {
-        if (m <= 1.0 || entries == null || entries.isEmpty()) {
+        if (entries == null || entries.isEmpty() || m == 1.0) {
+            return entries;
+        }
+        if (m < 1.0 && !penaltiesOn()) {
             return entries;
         }
         int cap = EnchantLimits.maxLevel();

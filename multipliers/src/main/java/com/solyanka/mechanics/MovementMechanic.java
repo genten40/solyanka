@@ -39,8 +39,15 @@ public final class MovementMechanic extends AbstractMechanic implements PlayerTi
         if (m == 1.0) {
             return;
         }
-        // Без рамок: применяется ровно выпавший множитель.
+        // Сверху — ровно выпавший множитель; снизу — не ниже C28_minFactor,
+        // иначе провал (m = 0.0001) просто «замораживает» игрока на 15 секунд.
         double factor = m;
+        if (m < 1.0) {
+            if (!penaltiesOn()) {
+                return;
+            }
+            factor = Math.max(Math.max(0.1, cfgDouble("mechanics.C28_minFactor")), m);
+        }
         PlayerState.applyTemporaryAttributeModifier(player,
                 net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED,
                 SPEED_MODIFIER, "solyanka_movement", factor - 1.0,

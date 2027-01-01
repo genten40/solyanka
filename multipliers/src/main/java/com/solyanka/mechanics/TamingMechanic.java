@@ -6,6 +6,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.EntityUseListener;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.TameableEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -33,7 +34,21 @@ public final class TamingMechanic extends AbstractMechanic implements EntityUseL
 
     @Override
     public ActionResult onUseEntity(ServerPlayerEntity player, Entity target, Hand hand, double m) {
-        if (m <= 1.0 || !(target instanceof TameableEntity tameable) || tameable.isTamed()) {
+        if (!(target instanceof TameableEntity tameable) || tameable.isTamed()) {
+            return ActionResult.PASS;
+        }
+        if (m < 1.0) {
+            // Неудача: животное пугается — еда потрачена, приручения нет.
+            if (!penaltiesOn() || player.getRandom().nextDouble() >= 1.0 - m) {
+                return ActionResult.PASS;
+            }
+            ItemStack held = player.getStackInHand(hand);
+            if (!player.getAbilities().creativeMode && held != null && !held.isEmpty()) {
+                held.decrement(1);
+            }
+            return ActionResult.FAIL;
+        }
+        if (m == 1.0) {
             return ActionResult.PASS;
         }
         int attempts = (int) Math.min(Math.max(0, Math.floor(Math.log(m) / Math.log(2.0))), MAX_EXTRA_ATTEMPTS);

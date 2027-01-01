@@ -28,7 +28,19 @@ public final class ElytraMechanic extends AbstractMechanic implements PlayerTick
             return;
         }
         double m = roll(player);
-        if (m <= 1.0) {
+        if (m == 1.0) {
+            return;
+        }
+        if (m < 1.0) {
+            // Неудача: крыло «подводит» — скорость полёта падает.
+            if (!penaltiesOn()) {
+                return;
+            }
+            double drag = Math.max(0.5, Math.min(1.0, cfgDouble("mechanics.C26_dragFactor")));
+            double keep = Math.max(drag, m);
+            Vec3d slowed = player.getVelocity().multiply(keep);
+            player.setVelocity(slowed);
+            player.velocityModified = true;
             return;
         }
         double cap = Math.max(0.5, cfgDouble("mechanics.C26_maxFlightSpeed"));

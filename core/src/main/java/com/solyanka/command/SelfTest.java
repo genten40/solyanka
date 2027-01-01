@@ -59,6 +59,13 @@ public final class SelfTest {
                 "mechanics.C18_maxDamage",
                 "mechanics.C18_explosionPowerMax",
                 "arrows.takeOverShooting",
+                "multiplier.pityEnabled",
+                "multiplier.pityStreak",
+                "balance.penalties",
+                "mechanics.C19_minPower",
+                "mechanics.C20_maxWear",
+                "mechanics.C28_minFactor",
+                "mechanics.C34_maxIncrease",
                 "mechanics.C23_enderPearl"
         };
         List<String> missing = new ArrayList<>();
@@ -182,6 +189,35 @@ public final class SelfTest {
                 fail.add("стрелы: ArrowBundle недоступен — " + t.getClass().getSimpleName());
             }
         }
+
+        // 10. Баланс: удача и неудача должны быть равны.
+        String table = com.solyanka.core.MultiplierCore.weightsTable();
+        com.solyanka.core.MultiplierRoll.Balance balance =
+                com.solyanka.core.MultiplierRoll.balanceOf(table);
+        if ("classic_table".equals(table)) {
+            ok.add("баланс: таблица classic_table (как в 1.2.x, 80 % бросков — ровно 1x)");
+        } else if (Math.abs(balance.skew()) <= 0.51) {
+            ok.add(String.format(
+                    "баланс: удача %.2f %% / неудача %.2f %% / ровно 1x %.2f %% (%s)",
+                    balance.luck(), balance.unluck(), balance.neutral(), table));
+        } else {
+            fail.add(String.format(
+                    "баланс: перекос %.2f %% — удача %.2f %%, неудача %.2f %% (%s)",
+                    balance.skew(), balance.luck(), balance.unluck(), table));
+        }
+
+        // 11. Компенсация неудач.
+        boolean pity = ConfigManager.get().getBool("multiplier.pityEnabled");
+        int pityStreak = ConfigManager.get().getInt("multiplier.pityStreak");
+        ok.add(pity
+                ? "компенсация: после " + Math.max(1, pityStreak) + " неудач подряд следующий бросок удачный"
+                : "компенсация: выключена (multiplier.pityEnabled=false)");
+
+        // 12. Штрафы за неудачу у механик.
+        boolean penalties = ConfigManager.get().getBool("balance.penalties");
+        ok.add(penalties
+                ? "неудача: штрафы включены (меньше дропа, слабее удар, потерянные предметы)"
+                : "неудача: штрафы выключены — при m < 1 механики просто не дают бонуса");
 
         // 7. Модули и механики.
         int loadedModules = ModuleRegistry.ids().size();

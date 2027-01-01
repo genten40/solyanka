@@ -25,7 +25,14 @@ public final class CraftingMechanic extends AbstractMechanic implements Transfer
 
     @Override
     public void onTakeResult(ServerPlayerEntity player, Source source, ItemStack result, double m) {
-        if (source != Source.CRAFTING || m <= 1.0 || result.isEmpty()) {
+        if (source != Source.CRAFTING || result.isEmpty() || m == 1.0) {
+            return;
+        }
+        if (m < 1.0) {
+            // Неудача: результат крафта испорчен (как и в торговле, C-22).
+            if (penaltiesOn() && player.getRandom().nextDouble() < 1.0 - m) {
+                result.setCount(0);
+            }
             return;
         }
         int cap = Math.max(1, cfgInt("mechanics.C14_cap"));

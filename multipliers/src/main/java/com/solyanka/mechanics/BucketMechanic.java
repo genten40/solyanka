@@ -39,12 +39,26 @@ public final class BucketMechanic extends AbstractMechanic implements BlockUseLi
     @Override
     public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
                                    BlockHitResult hit, double m) {
-        if (m <= 1.0) {
-            return ActionResult.PASS;
-        }
         boolean water = stack.isOf(Items.WATER_BUCKET);
         boolean lava = stack.isOf(Items.LAVA_BUCKET);
         if (!water && !lava) {
+            return ActionResult.PASS;
+        }
+        if (m < 1.0) {
+            // Неудача: ведро опрокинулось впустую — жидкость пропала.
+            if (!penaltiesOn() || player.getRandom().nextDouble() >= 1.0 - m) {
+                return ActionResult.PASS;
+            }
+            if (!player.getAbilities().creativeMode) {
+                stack.decrement(1);
+                player.getInventory().offerOrDrop(new ItemStack(Items.BUCKET));
+            }
+            world.playSound(null, hit.getBlockPos(),
+                    net.minecraft.sound.SoundEvents.ITEM_BUCKET_EMPTY,
+                    net.minecraft.sound.SoundCategory.PLAYERS, 0.6f, 0.7f);
+            return ActionResult.FAIL;
+        }
+        if (m == 1.0) {
             return ActionResult.PASS;
         }
         int max = Math.max(1, cfgInt("mechanics.C31_maxSources"));

@@ -24,7 +24,7 @@ public abstract class TntEntityMixin {
             return;
         }
         double multiplier = MechanicHooks.onExplosionPower(player);
-        if (multiplier > 1.0) {
+        if (multiplier != 1.0) {
             ((SolyankaEntityData) this).solyanka$setDouble("explosionPower", multiplier);
         }
     }

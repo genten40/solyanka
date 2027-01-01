@@ -17,6 +17,34 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AnimalEntity.class)
 public abstract class AnimalEntityMixin {
 
+    /**
+     * C-10, неудачная ветка: при m &lt; 1 животные могут «не суметь» — детёныш
+     * не появляется, любовь сбрасывается, еда уже потрачена. Раньше при m &lt; 1
+     * просто не было бонуса, то есть неудача никак не ощущалась.
+     */
+    @Inject(method = "breed(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/passive/AnimalEntity;)V",
+            at = @At("HEAD"), cancellable = true)
+    private void solyanka$breedRuin(ServerWorld world, AnimalEntity other, CallbackInfo ci) {
+        if (!com.solyanka.config.ConfigManager.get().getBool("balance.penalties")) {
+            return;
+        }
+        AnimalEntity self = (AnimalEntity) (Object) this;
+        ServerPlayerEntity player = self.getLovingPlayer();
+        if (player == null) {
+            player = other.getLovingPlayer();
+        }
+        if (player == null || !MultiplierCore.isMechanicEnabled("C-10")) {
+            return;
+        }
+        double m = MultiplierCore.roll(player, "C-10");
+        if (m >= 1.0 || player.getRandom().nextDouble() >= 1.0 - m) {
+            return;
+        }
+        self.resetLoveTicks();
+        other.resetLoveTicks();
+        ci.cancel();
+    }
+
     @Inject(method = "breed(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/passive/AnimalEntity;)V",
             at = @At("TAIL"))
     private void solyanka$extraBabies(ServerWorld world, AnimalEntity other, CallbackInfo ci) {

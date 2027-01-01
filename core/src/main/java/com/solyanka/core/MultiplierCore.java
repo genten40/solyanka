@@ -38,6 +38,12 @@ public final class MultiplierCore {
      */
     private static final Map<UUID, Map<String, SharedRoll>> SHARED = new HashMap<>();
 
+    /**
+     * Серии неудач: {@code UUID игрока -> группа -> сколько неудач подряд}.
+     * Нужны для компенсации (см. {@code multiplier.pityEnabled}).
+     */
+    private static final Map<UUID, Map<String, Integer>> BAD_STREAK = new HashMap<>();
+
     /** Запомненный множитель действия. */
     private record SharedRoll(double value, long tick) {
     }
@@ -84,7 +90,7 @@ public final class MultiplierCore {
      *
      * @param player      игрок, совершивший действие (обязателен)
      * @param mechanicId  идентификатор механики, например "C-01"
-     * @return множитель m ∈ [0.01, 10000] либо строго 1.0, если бросок
+     * @return множитель m ∈ [0.0001, 10000] либо строго 1.0, если бросок
      *         запрещён (мод/механика выключены, рекурсия)
      */
     public static double roll(ServerPlayerEntity player, String mechanicId) {
@@ -130,6 +136,7 @@ public final class MultiplierCore {
         }
 
         double m = MultiplierRoll.roll(player.getRandom(), weightsTable());
+        m = applyPity(player, group, m);
         Stats.record(mechanicId, m);
         perPlayer.put(group, new SharedRoll(m, now));
         if (m != 1.0 && notify) {
@@ -138,16 +145,52 @@ public final class MultiplierCore {
         return m;
     }
 
+    /**
+     * Компенсация неудач: если игроку несколько бросков подряд не везло,
+     * следующий бросок «отзеркаливается» (m -> 1/m) и становится удачным.
+     *
+     * <p>Зачем: таблица симметрична (удача 45 % / неудача 45 %), но короткая
+     * серия из трёх провалов подряд воспринимается как поломка. Компенсация
+     * сохраняет общий баланс на длинной дистанции и убирает ощущение
+     * «мод всегда мешает».
+     *
+     * <p>Отключается ключом {@code multiplier.pityEnabled = false}.
+     */
+    private static double applyPity(ServerPlayerEntity player, String group, double m) {
+        if (!ConfigManager.get().getBool("multiplier.pityEnabled")) {
+            return m;
+        }
+        if (m == 1.0) {
+            return m;
+        }
+        Map<String, Integer> streaks = BAD_STREAK.computeIfAbsent(player.getUuid(), key -> new HashMap<>());
+        if (m > 1.0) {
+            streaks.put(group, 0);
+            return m;
+        }
+        int limit = Math.max(1, ConfigManager.get().getInt("multiplier.pityStreak"));
+        int streak = streaks.merge(group, 1, Integer::sum);
+        if (streak < limit) {
+            return m;
+        }
+        // Серия набралась — отзеркаливаем неудачу в удачу того же порядка.
+        streaks.put(group, 0);
+        double mirrored = 1.0 / Math.max(m, MultiplierRoll.MIN);
+        return Math.max(1.05, Math.min(mirrored, MultiplierRoll.MAX));
+    }
+
     /** Забыть множители действия игрока (выход с сервера). */
     public static void clearShared(ServerPlayerEntity player) {
         if (player != null) {
             SHARED.remove(player.getUuid());
+            BAD_STREAK.remove(player.getUuid());
         }
     }
 
     /** Забыть все множители действий (остановка сервера). */
     public static void clearAllShared() {
         SHARED.clear();
+        BAD_STREAK.clear();
     }
 
     /** Текущий общий множитель действия (для отладки: 0 — нет). */
@@ -172,7 +215,8 @@ public final class MultiplierCore {
 
     /** Задать принудительный множитель для механики на N тиков. */
     public static void force(ServerPlayerEntity player, String mechanicId, double value, int ticks) {
-        PlayerState.set(player, FORCE_PREFIX + mechanicId, Math.max(0.01, Math.min(value, 10000.0)),
+        PlayerState.set(player, FORCE_PREFIX + mechanicId,
+                Math.max(MultiplierRoll.MIN, Math.min(value, MultiplierRoll.MAX)),
                 Math.max(1, ticks));
     }
 

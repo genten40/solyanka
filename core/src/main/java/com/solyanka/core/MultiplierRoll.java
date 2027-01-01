@@ -9,29 +9,49 @@ import net.minecraft.util.math.random.Random;
 /**
  * Ядро системы множителей («Иксы») — модуль B1 из ТЗ.
  *
- * Таблица весов по умолчанию (сумма = 100.0%):
- *   Ровно 1.0        80.00%
- *   (1, 2]            7.50%
- *   [0.5, 1)          6.00%
- *   (2, 5]            2.50%
- *   [0.2, 0.5)        2.00%
- *   (5, 20]           0.85%
- *   [0.05, 0.2)       0.65%
- *   (20, 100]         0.25%
- *   [0.01, 0.05)      0.18%
- *   (100, 1000]       0.06%
- *   (1000, 10000]     0.01%
+ * <h2>Равный баланс удачи и неудачи</h2>
  *
- * Внутри диапазона — равномерно по логарифмической шкале (log10).
- * Медиана всегда равна 1.0.
+ * <p>Таблица по умолчанию — <b>симметричная</b>: на каждую удачную полосу есть
+ * такая же по весу зеркальная неудачная (m ↔ 1/m). Поэтому
+ * <ul>
+ *   <li>удача (m &gt; 1) — 45 %;</li>
+ *   <li>неудача (m &lt; 1) — 45 %;</li>
+ *   <li>ровно 1.0 (как в ваниле) — 10 %.</li>
+ * </ul>
+ * Поскольку внутри полосы значение берётся равномерно по log10, средний
+ * log10(m) = 0: удача и неудача компенсируют друг друга на длинной дистанции.
  *
- * Дополнительно поддерживаются таблицы пресетов chaos_table и apocalypse_table
- * (ТЗ, раздел 9: «chaos — с увеличенными капами», «apocalypse — частые
- * экстремальные множители»).
+ * <pre>
+ *  Полоса              Вес        Полоса (зеркало)     Вес
+ *  ровно 1.0          10.00 %       —                   —
+ *  (1, 2]             15.00 %       [0.5, 1)           15.00 %
+ *  (2, 4]             10.00 %       [0.25, 0.5)        10.00 %
+ *  (4, 10]             8.00 %       [0.1, 0.25)         8.00 %
+ *  (10, 30]            5.00 %       [1/30, 0.1)         5.00 %
+ *  (30, 100]           3.50 %       [0.01, 1/30)        3.50 %
+ *  (100, 1000]         2.50 %       [0.001, 0.01)       2.50 %
+ *  (1000, 10000]       1.00 %       [0.0001, 0.001)     1.00 %
+ *  ------------------------------------------------------------------
+ *  Итого удача       45.00 %       неудача            45.00 %
+ * </pre>
+ *
+ * <p>Внутри полосы — равномерно по логарифмической шкале (log10).
+ * Медиана распределения всегда равна 1.0.
+ *
+ * <p>Дополнительные таблицы:
+ * <ul>
+ *   <li>{@code classic_table} — прежняя таблица 1.2.x: 80 % бросков ровно 1.0;</li>
+ *   <li>{@code chaos_table} — реже нейтраль (6 %), удача/неудача по 47 %;</li>
+ *   <li>{@code apocalypse_table} — почти без нейтрали (2 %), по 49 %, тяжёлые хвосты.</li>
+ * </ul>
+ * Все таблицы симметричны, поэтому переключение пресета не даёт перекоса
+ * «только в плюс» или «только в минус».
  */
 public final class MultiplierRoll {
 
-    public static final double MIN = 0.01;
+    /** Минимальный множитель: зеркало максимального (1 / 10000). */
+    public static final double MIN = 0.0001;
+    /** Максимальный множитель. */
     public static final double MAX = 10000.0;
 
     /** Полоса таблицы весов. */
@@ -77,46 +97,76 @@ public final class MultiplierRoll {
     private static final Map<String, Table> TABLES = new LinkedHashMap<>();
 
     static {
+        // Симметричная таблица по умолчанию: удача 45 %, неудача 45 %, ровно 1.0 — 10 %.
         TABLES.put("default_table", new Table(new Band[]{
-                new Band(1.0, 1.0, 80.00, true, true),       // ровно 1.0 — 4 из 5 бросков
-                new Band(1.0, 2.0, 7.50, false, true),       // (1, 2]
-                new Band(0.5, 1.0, 6.00, true, false),       // [0.5, 1)
-                new Band(2.0, 5.0, 2.50, false, true),       // (2, 5]
-                new Band(0.2, 0.5, 2.00, true, false),       // [0.2, 0.5)
-                new Band(5.0, 20.0, 0.85, false, true),      // (5, 20]
-                new Band(0.05, 0.2, 0.65, true, false),      // [0.05, 0.2)
-                new Band(20.0, 100.0, 0.25, false, true),    // (20, 100]
-                new Band(0.01, 0.05, 0.18, true, false),     // [0.01, 0.05)
-                new Band(100.0, 1000.0, 0.06, false, true),  // (100, 1000]
-                new Band(1000.0, 10000.0, 0.01, false, true) // (1000, 10000]
+                new Band(1.0, 1.0, 10.00, true, true),          // ровно 1.0 — каждый десятый бросок
+                new Band(1.0, 2.0, 15.00, false, true),         // удача: мелочь
+                new Band(2.0, 4.0, 10.00, false, true),
+                new Band(4.0, 10.0, 8.00, false, true),
+                new Band(10.0, 30.0, 5.00, false, true),
+                new Band(30.0, 100.0, 3.50, false, true),
+                new Band(100.0, 1000.0, 2.50, false, true),
+                new Band(1000.0, 10000.0, 1.00, false, true),   // джекпот
+                new Band(0.5, 1.0, 15.00, true, false),         // неудача: мелочь (зеркало (1, 2])
+                new Band(0.25, 0.5, 10.00, true, false),
+                new Band(0.1, 0.25, 8.00, true, false),
+                new Band(0.0333333, 0.1, 5.00, true, false),
+                new Band(0.01, 0.0333333, 3.50, true, false),
+                new Band(0.001, 0.01, 2.50, true, false),
+                new Band(0.0001, 0.001, 1.00, true, false)      // провал (зеркало джекпота)
         }));
 
+        // Прежнее поведение 1.2.x: 4 броска из 5 — ровно 1.0.
+        TABLES.put("classic_table", new Table(new Band[]{
+                new Band(1.0, 1.0, 80.00, true, true),
+                new Band(1.0, 2.0, 7.50, false, true),
+                new Band(0.5, 1.0, 6.00, true, false),
+                new Band(2.0, 5.0, 2.50, false, true),
+                new Band(0.2, 0.5, 2.00, true, false),
+                new Band(5.0, 20.0, 0.85, false, true),
+                new Band(0.05, 0.2, 0.65, true, false),
+                new Band(20.0, 100.0, 0.25, false, true),
+                new Band(0.01, 0.05, 0.18, true, false),
+                new Band(100.0, 1000.0, 0.06, false, true),
+                new Band(1000.0, 10000.0, 0.01, false, true)
+        }));
+
+        // Хаос: нейтраль 6 %, удача 47 %, неудача 47 %.
         TABLES.put("chaos_table", new Table(new Band[]{
-                new Band(1.0, 1.0, 25.00, true, true),
-                new Band(1.0, 2.0, 20.00, false, true),
-                new Band(0.5, 1.0, 15.00, true, false),
-                new Band(2.0, 5.0, 12.00, false, true),
-                new Band(0.2, 0.5, 8.00, true, false),
-                new Band(5.0, 20.0, 7.00, false, true),
-                new Band(0.05, 0.2, 5.00, true, false),
-                new Band(20.0, 100.0, 4.00, false, true),
-                new Band(0.01, 0.05, 2.00, true, false),
-                new Band(100.0, 1000.0, 1.50, false, true),
-                new Band(1000.0, 10000.0, 0.50, false, true)
+                new Band(1.0, 1.0, 6.00, true, true),
+                new Band(1.0, 2.0, 14.00, false, true),
+                new Band(2.0, 4.0, 12.00, false, true),
+                new Band(4.0, 10.0, 9.00, false, true),
+                new Band(10.0, 30.0, 6.00, false, true),
+                new Band(30.0, 100.0, 3.50, false, true),
+                new Band(100.0, 1000.0, 2.00, false, true),
+                new Band(1000.0, 10000.0, 0.50, false, true),
+                new Band(0.5, 1.0, 14.00, true, false),
+                new Band(0.25, 0.5, 12.00, true, false),
+                new Band(0.1, 0.25, 9.00, true, false),
+                new Band(0.0333333, 0.1, 6.00, true, false),
+                new Band(0.01, 0.0333333, 3.50, true, false),
+                new Band(0.001, 0.01, 2.00, true, false),
+                new Band(0.0001, 0.001, 0.50, true, false)
         }));
 
+        // Апокалипсис: нейтраль 2 %, удача 49 %, неудача 49 %, тяжёлые хвосты.
         TABLES.put("apocalypse_table", new Table(new Band[]{
-                new Band(1.0, 1.0, 12.00, true, true),
-                new Band(1.0, 2.0, 18.00, false, true),
-                new Band(0.5, 1.0, 10.00, true, false),
-                new Band(2.0, 5.0, 15.00, false, true),
-                new Band(0.2, 0.5, 6.00, true, false),
-                new Band(5.0, 20.0, 14.00, false, true),
-                new Band(0.05, 0.2, 4.00, true, false),
-                new Band(20.0, 100.0, 10.00, false, true),
-                new Band(0.01, 0.05, 2.00, true, false),
-                new Band(100.0, 1000.0, 7.00, false, true),
-                new Band(1000.0, 10000.0, 2.00, false, true)
+                new Band(1.0, 1.0, 2.00, true, true),
+                new Band(1.0, 2.0, 12.00, false, true),
+                new Band(2.0, 4.0, 11.00, false, true),
+                new Band(4.0, 10.0, 10.00, false, true),
+                new Band(10.0, 30.0, 8.00, false, true),
+                new Band(30.0, 100.0, 5.00, false, true),
+                new Band(100.0, 1000.0, 2.50, false, true),
+                new Band(1000.0, 10000.0, 0.50, false, true),
+                new Band(0.5, 1.0, 12.00, true, false),
+                new Band(0.25, 0.5, 11.00, true, false),
+                new Band(0.1, 0.25, 10.00, true, false),
+                new Band(0.0333333, 0.1, 8.00, true, false),
+                new Band(0.01, 0.0333333, 5.00, true, false),
+                new Band(0.001, 0.01, 2.50, true, false),
+                new Band(0.0001, 0.001, 0.50, true, false)
         }));
     }
 
@@ -131,6 +181,77 @@ public final class MultiplierRoll {
     /** Суммарный вес таблицы по умолчанию (для тестов/статистики). */
     public static double totalWeight() {
         return TABLES.get("default_table").total;
+    }
+
+    /** Сводка по таблице: сколько процентов удачи, неудачи и нейтрали. */
+    public record Balance(String table, double luck, double unluck, double neutral, int bands) {
+        /** Перекос в сторону удачи или неудачи (в процентах). */
+        public double skew() {
+            return luck - unluck;
+        }
+
+        @Override
+        public String toString() {
+            return String.format(Locale.ROOT,
+                    "%s: удача %.2f %%, неудача %.2f %%, ровно 1x %.2f %%",
+                    table, luck, unluck, neutral);
+        }
+    }
+
+    /** Сводка по таблице по имени (неизвестное имя — таблица по умолчанию). */
+    public static Balance balanceOf(String tableName) {
+        Table table = TABLES.get(tableName == null ? "default_table" : tableName.toLowerCase(Locale.ROOT));
+        if (table == null) {
+            table = TABLES.get("default_table");
+        }
+        double luck = 0.0;
+        double unluck = 0.0;
+        double neutral = 0.0;
+        for (Band band : table.bands) {
+            if (band.isPoint() && band.lo() == 1.0) {
+                neutral += band.weight();
+            } else if (band.lo() >= 1.0) {
+                luck += band.weight();
+            } else {
+                unluck += band.weight();
+            }
+        }
+        return new Balance(tableName, luck, unluck, neutral, table.bands.length);
+    }
+
+    /** Сводка по таблице по умолчанию. */
+    public static Balance defaultBalance() {
+        return balanceOf("default_table");
+    }
+
+    /** Вероятность получить m не меньше указанного порога (порог = граница полосы). */
+    public static double chanceAtLeast(String tableName, double threshold) {
+        Table table = TABLES.get(tableName == null ? "default_table" : tableName.toLowerCase(Locale.ROOT));
+        if (table == null) {
+            table = TABLES.get("default_table");
+        }
+        double sum = 0.0;
+        for (Band band : table.bands) {
+            if (band.lo() >= threshold && !(band.isPoint() && band.lo() == 1.0)) {
+                sum += band.weight();
+            }
+        }
+        return sum;
+    }
+
+    /** Вероятность получить m меньше указанного порога (порог = граница полосы). */
+    public static double chanceBelow(String tableName, double threshold) {
+        Table table = TABLES.get(tableName == null ? "default_table" : tableName.toLowerCase(Locale.ROOT));
+        if (table == null) {
+            table = TABLES.get("default_table");
+        }
+        double sum = 0.0;
+        for (Band band : table.bands) {
+            if (band.hi() <= threshold && band.lo() < 1.0) {
+                sum += band.weight();
+            }
+        }
+        return sum;
     }
 
     /** Основной бросок по таблице по умолчанию. */

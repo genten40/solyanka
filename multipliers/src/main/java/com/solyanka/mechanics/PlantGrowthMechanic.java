@@ -36,7 +36,23 @@ public final class PlantGrowthMechanic extends AbstractMechanic implements Block
     @Override
     public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
                                    BlockHitResult hit, double m) {
-        if (m <= 1.0 || !(stack.getItem() instanceof BoneMealItem)) {
+        if (!(stack.getItem() instanceof BoneMealItem)) {
+            return ActionResult.PASS;
+        }
+        if (m < 1.0) {
+            // Неудача: мука сгорает впустую — роста нет, предмет потрачен.
+            if (!penaltiesOn() || player.getRandom().nextDouble() >= 1.0 - m) {
+                return ActionResult.PASS;
+            }
+            if (!player.getAbilities().creativeMode) {
+                stack.decrement(1);
+            }
+            world.playSound(null, hit.getBlockPos(),
+                    net.minecraft.sound.SoundEvents.BLOCK_FIRE_EXTINGUISH,
+                    net.minecraft.sound.SoundCategory.PLAYERS, 0.7f, 0.8f);
+            return ActionResult.SUCCESS;
+        }
+        if (m == 1.0) {
             return ActionResult.PASS;
         }
         int maxStages = Math.max(1, cfgInt("mechanics.C09_maxStages"));

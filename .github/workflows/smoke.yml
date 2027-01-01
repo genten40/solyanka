@@ -8,6 +8,8 @@ on:
       - '*/src/**'
       - 'gradle.properties'
       - 'PLAN-1.3.md'
+      - 'BALANCE.md'
+      - 'TESTPLAN.md'
       - 'build.gradle'
       - 'tools/**'
       - '.github/workflows/smoke.yml'
@@ -31,6 +33,9 @@ jobs:
       - name: Проверка таблиц множителей
         run: python3 tools/check_roll_table.py
 
+      - name: Проверка баланса (удача == неудача)
+        run: python3 tools/check_balance.py
+
       - name: Сборка (ядро + 4 модуля)
         run: ./gradlew build --no-daemon
 
@@ -45,6 +50,7 @@ jobs:
           python3 tools/rcon_smoke.py \
             "solyanka modules" \
             "solyanka selftest" \
+            "solyanka balance" \
             "solyanka list" \
             "solyanka stats" \
             "solyanka toggle C-14 on" \

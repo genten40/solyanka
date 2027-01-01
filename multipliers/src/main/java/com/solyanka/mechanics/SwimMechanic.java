@@ -40,7 +40,18 @@ public final class SwimMechanic extends AbstractMechanic implements PlayerTickLi
             return;
         }
         double m = roll(player);
-        if (m <= 1.0) {
+        if (m == 1.0) {
+            return;
+        }
+        if (m < 1.0) {
+            // Неудача: вода «тяжёлая» — вместо ускорения замедление.
+            if (!penaltiesOn()) {
+                return;
+            }
+            double slow = Math.max(0.25, m);
+            PlayerState.applyTemporaryAttributeModifier(player, EntityAttributes.GENERIC_MOVEMENT_SPEED, SPEED_MODIFIER,
+                    "solyanka_swim", slow - 1.0, EntityAttributeModifier.Operation.MULTIPLY_TOTAL, boostTicks);
+            PlayerState.set(player, "C06_boost", slow, boostTicks);
             return;
         }
         double cap = Math.max(1.0, cfgDouble("mechanics.C06_maxSpeedMultiplier"));

@@ -34,7 +34,7 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
     }
 
     private void accelerate(Inventory inventory, double m) {
-        if (m <= 1.0) {
+        if (m == 1.0) {
             return;
         }
         if (!(inventory instanceof BlockEntity blockEntity)) {
@@ -45,6 +45,13 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
         }
         BlockPos pos = blockEntity.getPos();
         int ticks = Math.max(20, Math.min(1200, cfgInt("mechanics.C15_maxAccelerationTicks")));
+        if (m < 1.0) {
+            // Неудача: печь «остывает» — прогресс откатывается.
+            if (penaltiesOn()) {
+                FurnaceAccelerator.slow(world, pos, 1, ticks);
+            }
+            return;
+        }
         int factor = (int) Math.min(Math.max(2, Math.round(Math.log(m) / Math.log(2.0)) + 1), 16);
         FurnaceAccelerator.boost(world, pos, factor, ticks);
     }

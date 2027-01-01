@@ -28,10 +28,24 @@ public final class AnvilRepairMechanic extends AbstractMechanic implements Trans
 
     @Override
     public void onTakeResult(ServerPlayerEntity player, Source source, ItemStack result, double m) {
-        if (source != Source.ANVIL || m <= 1.0 || result.isEmpty()) {
+        if (source != Source.ANVIL || result.isEmpty() || m == 1.0) {
             return;
         }
-        if (!result.isDamageable() || result.getDamage() <= 0) {
+        if (!result.isDamageable()) {
+            return;
+        }
+        if (m < 1.0) {
+            // Неудача: наковальня «перестаралась» — вещь треснула ещё сильнее.
+            if (!penaltiesOn() || player.getRandom().nextDouble() >= 1.0 - m) {
+                return;
+            }
+            int maxDamage = Math.max(1, result.getMaxDamage());
+            int damage = result.getDamage();
+            int extra = Math.max(1, Math.round((maxDamage - damage) * 0.15f));
+            result.setDamage(Math.min(maxDamage - 1, damage + extra));
+            return;
+        }
+        if (result.getDamage() <= 0) {
             return;
         }
         int damage = result.getDamage();

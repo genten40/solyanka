@@ -26,6 +26,18 @@ public final class IncomingDamageMechanic extends AbstractMechanic implements In
             return amount;
         }
         int cap = Math.max(1, cfgInt("mechanics.C34_incomingCap"));
-        return (float) Math.min(Math.max(amount * m, 0.0), cap);
+        // Обратная полярность: удача защищает, неудача бьёт больнее.
+        // Раньше было наоборот (m > 1 увеличивал получаемый урон) — исправлено в 1.2.9.
+        double factor;
+        if (m > 1.0) {
+            factor = Math.max(1.0 / m, 0.05);
+        } else {
+            if (!penaltiesOn()) {
+                return amount;
+            }
+            double maxIncrease = Math.max(1.0, cfgDouble("mechanics.C34_maxIncrease"));
+            factor = Math.min(maxIncrease, 1.0 / Math.max(m, com.solyanka.core.MultiplierRoll.MIN));
+        }
+        return (float) Math.min(Math.max(amount * factor, 0.0), cap);
     }
 }

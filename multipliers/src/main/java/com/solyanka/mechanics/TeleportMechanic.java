@@ -42,18 +42,24 @@ public final class TeleportMechanic extends AbstractMechanic implements ItemUseL
 
     @Override
     public ActionResult onUseItem(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack, double m) {
-        if (m <= 1.0) {
-            return ActionResult.PASS;
-        }
         boolean pearl = stack.isOf(Items.ENDER_PEARL);
         boolean chorus = stack.isOf(Items.CHORUS_FRUIT);
         if (!pearl && !chorus) {
             return ActionResult.PASS;
         }
+        boolean lucky = m > 1.0;
+        if (!lucky) {
+            // Неудача: перл/хорус иногда «уводит не туда» — случайная точка рядом.
+            if (m == 1.0 || !penaltiesOn() || player.getRandom().nextDouble() >= 1.0 - m) {
+                return ActionResult.PASS;
+            }
+        }
         int cap = Math.max(1, cfgInt("mechanics.C23_maxTeleport"));
         double base = pearl ? 24.0 : 8.0;
-        double distance = Math.min(base * m, cap + base);
-        Vec3d destination = pearl ? lookTarget(player, world, distance) : randomTarget(player, world, distance);
+        double distance = lucky ? Math.min(base * m, cap + base) : 8.0;
+        Vec3d destination = (pearl && lucky)
+                ? lookTarget(player, world, distance)
+                : randomTarget(player, world, distance);
 
         player.requestTeleport(destination.x, destination.y, destination.z);
         player.fallDistance = 0.0f;
