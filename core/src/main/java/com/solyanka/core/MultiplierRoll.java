@@ -14,25 +14,24 @@ import net.minecraft.util.math.random.Random;
  * <p>Таблица по умолчанию — <b>симметричная</b>: на каждую удачную полосу есть
  * такая же по весу зеркальная неудачная (m ↔ 1/m). Поэтому
  * <ul>
- *   <li>удача (m &gt; 1) — 45 %;</li>
- *   <li>неудача (m &lt; 1) — 45 %;</li>
- *   <li>ровно 1.0 (как в ваниле) — 10 %.</li>
+ *   <li>удача (m &gt; 1) — 15 %;</li>
+ *   <li>неудача (m &lt; 1) — 15 %;</li>
+ *   <li>ровно 1.0 (как в ваниле) — 70 %.</li>
  * </ul>
  * Поскольку внутри полосы значение берётся равномерно по log10, средний
  * log10(m) = 0: удача и неудача компенсируют друг друга на длинной дистанции.
  *
  * <pre>
  *  Полоса              Вес        Полоса (зеркало)     Вес
- *  ровно 1.0          10.00 %       —                   —
- *  (1, 2]             15.00 %       [0.5, 1)           15.00 %
- *  (2, 4]             10.00 %       [0.25, 0.5)        10.00 %
- *  (4, 10]             8.00 %       [0.1, 0.25)         8.00 %
- *  (10, 30]            5.00 %       [1/30, 0.1)         5.00 %
- *  (30, 100]           3.50 %       [0.01, 1/30)        3.50 %
- *  (100, 1000]         2.50 %       [0.001, 0.01)       2.50 %
- *  (1000, 10000]       1.00 %       [0.0001, 0.001)     1.00 %
+ *  ровно 1.0          70.00 %       —                   —
+ *  (1, 2]              9.00 %       [0.5, 1)            9.00 %
+ *  (2, 5]              3.60 %       [0.2, 0.5)          3.60 %
+ *  (5, 20]             1.80 %       [0.05, 0.2)         1.80 %
+ *  (20, 100]           0.45 %       [0.01, 0.05)        0.45 %
+ *  (100, 1000]         0.12 %       [0.001, 0.01)       0.12 %
+ *  (1000, 10000]       0.03 %       [0.0001, 0.001)     0.03 %
  *  ------------------------------------------------------------------
- *  Итого удача       45.00 %       неудача            45.00 %
+ *  Итого удача       15.00 %       неудача            15.00 %
  * </pre>
  *
  * <p>Внутри полосы — равномерно по логарифмической шкале (log10).
@@ -41,8 +40,8 @@ import net.minecraft.util.math.random.Random;
  * <p>Дополнительные таблицы:
  * <ul>
  *   <li>{@code classic_table} — прежняя таблица 1.2.x: 80 % бросков ровно 1.0;</li>
- *   <li>{@code chaos_table} — реже нейтраль (6 %), удача/неудача по 47 %;</li>
- *   <li>{@code apocalypse_table} — почти без нейтрали (2 %), по 49 %, тяжёлые хвосты.</li>
+ *   <li>{@code chaos_table} — нейтраль 30 %, удача/неудача по 35 %;</li>
+ *   <li>{@code apocalypse_table} — нейтраль 10 %, по 45 %, тяжёлые хвосты.</li>
  * </ul>
  * Все таблицы симметричны, поэтому переключение пресета не даёт перекоса
  * «только в плюс» или «только в минус».
@@ -53,6 +52,18 @@ public final class MultiplierRoll {
     public static final double MIN = 0.0001;
     /** Максимальный множитель. */
     public static final double MAX = 10000.0;
+
+    /** С этого множителя начинается «очень круто»: событие с настоящим размахом. */
+    public static final double SPECTACULAR = 100.0;
+
+    /** С этого множителя начинается «миф»: уникальное событие, раз в ~700 действий. */
+    public static final double MYTHIC = 1000.0;
+
+    /** С этого множителя начинается «очень плохо»: игрок реально страдает. */
+    public static final double DISASTER = 0.01;
+
+    /** И ниже этого — «карма»: самое худшее, что бывает. */
+    public static final double CURSE = 0.001;
 
     /** Полоса таблицы весов. */
     private record Band(double lo, double hi, double weight, boolean loInclusive, boolean hiInclusive) {
@@ -97,76 +108,82 @@ public final class MultiplierRoll {
     private static final Map<String, Table> TABLES = new LinkedHashMap<>();
 
     static {
-        // Симметричная таблица по умолчанию: удача 45 %, неудача 45 %, ровно 1.0 — 10 %.
+        // Таблица по умолчанию: ровно 1.0 — 70 %, удача 15 %, неудача 15 %.
+        //
+        // Хвост намеренно «тяжёлый по силе, но редкий по частоте»:
+        //  * 0.5…1 — 9.00 % — щипнуло (царапина);
+        //  * 0.2…0.5 — 3.60 % — ощутимый удар;
+        //  * 0.05…0.2 — 1.80 % — опасно;
+        //  * 0.01…0.05 — 0.45 % — очень плохо (может убить);
+        //  * 0.001…0.01 — 0.12 % — карма;
+        //  * 0.0001…0.001 — 0.03 % — катастрофа (1 раз на ~3300 бросков).
+        // Полоса удачи зеркальна (m -> 1/m) и того же веса, поэтому
+        // «очень круто» (100×) выпадает так же часто, как «очень плохо» (0.01×).
         TABLES.put("default_table", new Table(new Band[]{
-                new Band(1.0, 1.0, 10.00, true, true),          // ровно 1.0 — каждый десятый бросок
-                new Band(1.0, 2.0, 15.00, false, true),         // удача: мелочь
-                new Band(2.0, 4.0, 10.00, false, true),
-                new Band(4.0, 10.0, 8.00, false, true),
-                new Band(10.0, 30.0, 5.00, false, true),
-                new Band(30.0, 100.0, 3.50, false, true),
-                new Band(100.0, 1000.0, 2.50, false, true),
-                new Band(1000.0, 10000.0, 1.00, false, true),   // джекпот
-                new Band(0.5, 1.0, 15.00, true, false),         // неудача: мелочь (зеркало (1, 2])
-                new Band(0.25, 0.5, 10.00, true, false),
-                new Band(0.1, 0.25, 8.00, true, false),
-                new Band(0.0333333, 0.1, 5.00, true, false),
-                new Band(0.01, 0.0333333, 3.50, true, false),
-                new Band(0.001, 0.01, 2.50, true, false),
-                new Band(0.0001, 0.001, 1.00, true, false)      // провал (зеркало джекпота)
+                new Band(1.0, 1.0, 70.00, true, true),
+                new Band(1.0, 2.0, 9.00, false, true),
+                new Band(2.0, 5.0, 3.60, false, true),
+                new Band(5.0, 20.0, 1.80, false, true),
+                new Band(20.0, 100.0, 0.45, false, true),
+                new Band(100.0, 1000.0, 0.12, false, true),
+                new Band(1000.0, 10000.0, 0.03, false, true),
+                new Band(0.5, 1.0, 9.00, true, false),
+                new Band(0.2, 0.5, 3.60, true, false),
+                new Band(0.05, 0.2, 1.80, true, false),
+                new Band(0.01, 0.05, 0.45, true, false),
+                new Band(0.001, 0.01, 0.12, true, false),
+                new Band(0.0001, 0.001, 0.03, true, false),
         }));
 
-        // Прежнее поведение 1.2.x: 4 броска из 5 — ровно 1.0.
+        // Прежнее поведение 1.2.x (80 % бросков — ровно 1.0), оставлено для отката.
         TABLES.put("classic_table", new Table(new Band[]{
                 new Band(1.0, 1.0, 80.00, true, true),
-                new Band(1.0, 2.0, 7.50, false, true),
-                new Band(0.5, 1.0, 6.00, true, false),
+                new Band(1.0, 2.0, 6.00, false, true),
                 new Band(2.0, 5.0, 2.50, false, true),
-                new Band(0.2, 0.5, 2.00, true, false),
-                new Band(5.0, 20.0, 0.85, false, true),
-                new Band(0.05, 0.2, 0.65, true, false),
-                new Band(20.0, 100.0, 0.25, false, true),
-                new Band(0.01, 0.05, 0.18, true, false),
-                new Band(100.0, 1000.0, 0.06, false, true),
-                new Band(1000.0, 10000.0, 0.01, false, true)
+                new Band(5.0, 20.0, 0.90, false, true),
+                new Band(20.0, 100.0, 0.35, false, true),
+                new Band(100.0, 1000.0, 0.15, false, true),
+                new Band(1000.0, 10000.0, 0.10, false, true),
+                new Band(0.5, 1.0, 6.00, true, false),
+                new Band(0.2, 0.5, 2.50, true, false),
+                new Band(0.05, 0.2, 0.90, true, false),
+                new Band(0.01, 0.05, 0.35, true, false),
+                new Band(0.001, 0.01, 0.15, true, false),
+                new Band(0.0001, 0.001, 0.10, true, false),
         }));
 
-        // Хаос: нейтраль 6 %, удача 47 %, неудача 47 %.
+        // Хаос: нейтраль 30 %, удача 35 %, неудача 35 %.
         TABLES.put("chaos_table", new Table(new Band[]{
-                new Band(1.0, 1.0, 6.00, true, true),
-                new Band(1.0, 2.0, 14.00, false, true),
-                new Band(2.0, 4.0, 12.00, false, true),
-                new Band(4.0, 10.0, 9.00, false, true),
-                new Band(10.0, 30.0, 6.00, false, true),
-                new Band(30.0, 100.0, 3.50, false, true),
-                new Band(100.0, 1000.0, 2.00, false, true),
+                new Band(1.0, 1.0, 30.00, true, true),
+                new Band(1.0, 2.0, 20.00, false, true),
+                new Band(2.0, 5.0, 8.00, false, true),
+                new Band(5.0, 20.0, 4.00, false, true),
+                new Band(20.0, 100.0, 1.50, false, true),
+                new Band(100.0, 1000.0, 1.00, false, true),
                 new Band(1000.0, 10000.0, 0.50, false, true),
-                new Band(0.5, 1.0, 14.00, true, false),
-                new Band(0.25, 0.5, 12.00, true, false),
-                new Band(0.1, 0.25, 9.00, true, false),
-                new Band(0.0333333, 0.1, 6.00, true, false),
-                new Band(0.01, 0.0333333, 3.50, true, false),
-                new Band(0.001, 0.01, 2.00, true, false),
-                new Band(0.0001, 0.001, 0.50, true, false)
+                new Band(0.5, 1.0, 20.00, true, false),
+                new Band(0.2, 0.5, 8.00, true, false),
+                new Band(0.05, 0.2, 4.00, true, false),
+                new Band(0.01, 0.05, 1.50, true, false),
+                new Band(0.001, 0.01, 1.00, true, false),
+                new Band(0.0001, 0.001, 0.50, true, false),
         }));
 
-        // Апокалипсис: нейтраль 2 %, удача 49 %, неудача 49 %, тяжёлые хвосты.
+        // Апокалипсис: нейтраль 10 %, по 45 %, тяжёлые хвосты.
         TABLES.put("apocalypse_table", new Table(new Band[]{
-                new Band(1.0, 1.0, 2.00, true, true),
-                new Band(1.0, 2.0, 12.00, false, true),
-                new Band(2.0, 4.0, 11.00, false, true),
-                new Band(4.0, 10.0, 10.00, false, true),
-                new Band(10.0, 30.0, 8.00, false, true),
-                new Band(30.0, 100.0, 5.00, false, true),
-                new Band(100.0, 1000.0, 2.50, false, true),
+                new Band(1.0, 1.0, 10.00, true, true),
+                new Band(1.0, 2.0, 25.00, false, true),
+                new Band(2.0, 5.0, 10.00, false, true),
+                new Band(5.0, 20.0, 6.00, false, true),
+                new Band(20.0, 100.0, 2.50, false, true),
+                new Band(100.0, 1000.0, 1.00, false, true),
                 new Band(1000.0, 10000.0, 0.50, false, true),
-                new Band(0.5, 1.0, 12.00, true, false),
-                new Band(0.25, 0.5, 11.00, true, false),
-                new Band(0.1, 0.25, 10.00, true, false),
-                new Band(0.0333333, 0.1, 8.00, true, false),
-                new Band(0.01, 0.0333333, 5.00, true, false),
-                new Band(0.001, 0.01, 2.50, true, false),
-                new Band(0.0001, 0.001, 0.50, true, false)
+                new Band(0.5, 1.0, 25.00, true, false),
+                new Band(0.2, 0.5, 10.00, true, false),
+                new Band(0.05, 0.2, 6.00, true, false),
+                new Band(0.01, 0.05, 2.50, true, false),
+                new Band(0.001, 0.01, 1.00, true, false),
+                new Band(0.0001, 0.001, 0.50, true, false),
         }));
     }
 

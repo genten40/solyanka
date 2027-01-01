@@ -91,6 +91,14 @@ public final class SolyankaConfig {
         // --------- Баланс удачи и неудачи: штрафы у механик ------------
         c.putBool("balance.penalties", true,
                 "Неудачный множитель (m < 1) даёт ощутимый штраф, а не просто отсутствие бонуса");
+        c.putBool("balance.karma", true,
+                "Прямой урон за неудачу: икс ниже 1 ранит игрока (на дне таблицы — убивает)");
+        c.putDouble("balance.karmaScale", 1.0,
+                "Множитель силы кармического урона (1.0 — расчётный баланс, 0.5 — мягче, 2.0 — жёстче)");
+        c.putDouble("balance.karmaCap", 40.0,
+                "Потолок урона за одну неудачу (40 = две полоски здоровья, хватает, чтобы убить)");
+        c.putBool("balance.events", true,
+                "Титулы и эффекты на крайних значениях: 100x «очень круто», 1000x «дар», 0.01x «очень плохо», 0.001x «карма»");
 
         // ------------------- Производительность и защита ---------------
         c.putInt("performance.blocksPerTick", 256, "Лимит блоков на тик для массовых операций");
@@ -212,6 +220,8 @@ public final class SolyankaConfig {
         c.putDouble("mechanics.C14_cap", 1024, "C-14: кап количества предметов крафта");
         c.putInt("mechanics.C15_maxAccelerationTicks", 1200, "C-15: кап ускорения плавки/варки (тиков)");
         c.putInt("mechanics.C18_maxArrows", 32, "C-18: максимум стрел в пучке");
+        c.putDouble("mechanics.C18_selfDamageBase", 6.0,
+                "C-18: сила урона, когда провал разворачивает стрелу в стрелка");
         c.putDouble("mechanics.C18_volleyFrom", 1.1, "C-18: с какого множителя стрел больше одной");
         c.putDouble("mechanics.C18_homingThreshold", 3.0, "C-18: с какого множителя весь пучок самонаводится");
         c.putDouble("mechanics.C18_explosiveThreshold", 10.0, "C-18: с какого множителя весь пучок взрывается");

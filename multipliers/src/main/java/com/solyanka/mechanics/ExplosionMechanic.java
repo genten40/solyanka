@@ -3,6 +3,7 @@ package com.solyanka.mechanics;
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.ExplosionListener;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-19 «Взрывы (TNT/крипер)».
@@ -26,7 +27,10 @@ public final class ExplosionMechanic extends AbstractMechanic implements Explosi
         if (!penaltiesOn()) {
             return 1.0f;
         }
-        // Неудача: взрыв «пшикает» — сила падает, но не ниже C19_minPower.
+        // Неудача: взрыв «пшикает» в лицо — сила падает, но не ниже C19_minPower.
+        // Самого игрока накрывает кармическим уроном: 0.01x — это не «слабо
+        // бахнуло», это «бахнуло по тебе».
+        Karma.hurt(player, m, 4.0);
         double minPower = Math.max(0.01, cfgDouble("mechanics.C19_minPower"));
         return (float) Math.max(minPower, m);
     }

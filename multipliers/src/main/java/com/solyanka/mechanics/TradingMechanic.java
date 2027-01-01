@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.TransferListener;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-22 «Торговля».
@@ -33,6 +34,8 @@ public final class TradingMechanic extends AbstractMechanic implements TransferL
         if (m < 1.0) {
             if (player.getRandom().nextDouble() >= m) {
                 result.setCount(0);
+                // Житель не отдал товар — и двинул локтем.
+                Karma.hurt(player, m, 0.8);
             }
             return;
         }

@@ -7,6 +7,7 @@ import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.UUID;
+import com.solyanka.core.Karma;
 
 /**
  * C-28 «Передвижение»: скорость бега/ходьбы умножается на выпавший множитель
@@ -47,6 +48,8 @@ public final class MovementMechanic extends AbstractMechanic implements PlayerTi
                 return;
             }
             factor = Math.max(Math.max(0.1, cfgDouble("mechanics.C28_minFactor")), m);
+            // Ноги заплелись: спотыкание стоит здоровья.
+            Karma.hurt(player, m, 0.5);
         }
         PlayerState.applyTemporaryAttributeModifier(player,
                 net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED,

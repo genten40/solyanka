@@ -7,6 +7,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import com.solyanka.core.Karma;
 
 /**
  * C-35 «Сон».
@@ -42,6 +43,8 @@ public final class SleepMechanic extends AbstractMechanic implements PlayerTickL
                     false, true, true));
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 160, 0,
                     false, true, true));
+            // Кошмар: проснулся в холодном поту и с разбитым лицом.
+            Karma.hurt(player, m, 2.0);
             return;
         }
         if (m == 1.0) {

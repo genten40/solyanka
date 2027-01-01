@@ -3,6 +3,7 @@ package com.solyanka.mechanics;
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.DropListener;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-08 «Лут с мобов»: количество выпадающих предметов умножается на m
@@ -23,6 +24,10 @@ public final class MobLootMechanic extends AbstractMechanic implements DropListe
     public double scaleDrop(ServerPlayerEntity player, Source source, double m) {
         if (source != Source.MOB || m == 1.0) {
             return 1.0;
+        }
+        if (m < 1.0) {
+            // Добыча пропала — и расплата: неудача не бывает «пустой».
+            Karma.hurt(player, m, 1.0);
         }
         return Math.min(m, 1024.0);
     }

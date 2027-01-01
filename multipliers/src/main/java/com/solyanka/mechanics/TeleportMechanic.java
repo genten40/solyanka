@@ -13,6 +13,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import com.solyanka.core.Karma;
 
 /**
  * C-23 «Телепортация (эндер-перл / хорус)».
@@ -63,6 +64,13 @@ public final class TeleportMechanic extends AbstractMechanic implements ItemUseL
 
         player.requestTeleport(destination.x, destination.y, destination.z);
         player.fallDistance = 0.0f;
+        if (!lucky) {
+            // Неудача: перенос «в никуда» — вверх, откуда больно падать.
+            double up = Math.min(24.0, 3.0 + 4.0 * Karma.severity(m));
+            player.requestTeleport(destination.x, destination.y + up, destination.z);
+            player.fallDistance = 0.0f;
+            Karma.hurt(player, m, 2.0);
+        }
         if (pearl) {
             player.damage(world.getDamageSources().fall(), 5.0f);
         }

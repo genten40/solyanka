@@ -9,6 +9,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import com.solyanka.core.Karma;
 
 /**
  * C-12 «Скорость добычи»: при m &gt; 1 игрок получает временный баф Haste,
@@ -37,6 +38,7 @@ public final class MiningSpeedMechanic extends AbstractMechanic implements Minin
             int amplifier = m < 0.5 ? 1 : 0;
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.MINING_FATIGUE, ticks / 2, amplifier,
                     false, false, true));
+            Karma.hurt(player, m, 0.75);
         }
         return true;
     }

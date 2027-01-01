@@ -16,6 +16,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
+import com.solyanka.core.Karma;
 
 /**
  * C-01 «Копание блока».
@@ -40,12 +41,16 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
         }
         double minToBreak = cfgDouble("mechanics.C01_minMultiplierToBreak");
         if (m <= minToBreak) {
-            // Блок не ломается вообще (ТЗ: «При m ≤ 0.05 блок не ломается»).
+            // Блок не ломается вообще (ТЗ: «При m ≤ 0.05 блок не ломается»),
+            // а кирка отскакивает в игрока — неудача не «нейтральна».
+            Karma.hurt(player, m, 1.2);
             return false;
         }
         if (m < 1.0) {
             if (!LootScale.rollDropChance(world.random, m)) {
                 DropSuppression.suppress();
+                // Осколки бьют по незащищённым рукам.
+                Karma.hurt(player, m, 0.8);
             }
             return true;
         }

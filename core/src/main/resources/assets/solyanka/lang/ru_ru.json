@@ -34,5 +34,13 @@
   "solyanka.mechanic.C32_taming": "Приручение",
   "solyanka.mechanic.C33_grindstone": "Точило",
   "solyanka.mechanic.C34_incoming_damage": "Входящий урон",
-  "solyanka.mechanic.C35_sleep": "Сон"
+  "solyanka.mechanic.C35_sleep": "Сон",
+  "solyanka.karma.spectacular": "×%s — ОЧЕНЬ КРУТО",
+  "solyanka.karma.spectacular.sub": "Солянка на твоей стороне",
+  "solyanka.karma.mythic": "×%s — ДАР СОЛЯНКИ",
+  "solyanka.karma.mythic.sub": "Такое выпадает раз в жизни. Пользуйся.",
+  "solyanka.karma.doom": "×%s — ОЧЕНЬ ПЛОХО",
+  "solyanka.karma.doom.sub": "Судьба отвернулась",
+  "solyanka.karma.curse": "×%s — КАРМА",
+  "solyanka.karma.curse.sub": "Расплата за всё хорошее"
 }

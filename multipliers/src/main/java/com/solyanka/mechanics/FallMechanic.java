@@ -11,7 +11,11 @@ import net.minecraft.server.network.ServerPlayerEntity;
  *
  *  m &gt; 1: урон от падения обнуляется, игрок подбрасывается вверх на
  *         clamp(m, 1, 64) блоков с эффектом Slow Falling.
- *  m &lt; 1: урон увеличивается по формуле урон × (1 + (1−m) × 4).
+ *  m &lt; 1: урон увеличивается в 1 + 8·severity раз (severity = −log10 m),
+ *         то есть 0.5 → ×3.4, 0.2 → ×6.6, 0.01 → ×17, 0.0001 → ×33.
+ *         Дополнительно короткое падение (от 1.5 блока) тоже бьёт: множитель
+ *         действует на «минимальный» урон, поэтому падение с двух блоков
+ *         при глубоком провале убивает (см. {@code LivingEntityMixin}).
  */
 public final class FallMechanic extends AbstractMechanic implements FallDamageListener {
 
@@ -44,6 +48,8 @@ public final class FallMechanic extends AbstractMechanic implements FallDamageLi
         if (m >= 1.0) {
             return multiplier;
         }
-        return (float) (multiplier * (1.0 + (1.0 - m) * 4.0));
+        double severity = com.solyanka.core.Karma.severity(m);
+        double factor = Math.min(40.0, 1.0 + severity * 8.0);
+        return (float) (multiplier * factor);
     }
 }

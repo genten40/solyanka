@@ -3,9 +3,12 @@
 
 Читает полосы прямо из MultiplierRoll.java (никаких копий чисел) и проверяет:
   1. вес удачи и вес неудачи отличаются не больше чем на 0.5 %;
-  2. нейтраль (ровно 1.0) не больше 25 % — иначе «иксы» почти не играют;
+  2. доля «ровно 1.0» совпадает с задуманной (default — 70 %, chaos — 30 %,
+     apocalypse — 10 %) с точностью 1 %;
   3. у каждой удачной полосы есть зеркальная неудачная (m -> 1/m) того же веса;
-  4. средний log10 образцов ≈ 0 (нет перекоса).
+  4. средний log10 образцов ≈ 0 (нет перекоса);
+  5. крайние значения осмысленны: есть полосы «очень круто» (100×), «дар»
+     (1000×), «очень плохо» (0.01×) и «карма» (0.001×).
 
 Запуск: python3 tools/check_balance.py   (exit 1 при ошибке)
 """
@@ -26,7 +29,13 @@ TABLE = re.compile(r'TABLES\.put\(\s*"([a-z_]+)"\s*,\s*new Table\(new Band\[\]\{
 TOLERANCE = 0.5      # допустимый перекос удача/неудача, %
 # Старая таблица 1.2.x намеренно оставлена «как было» — её баланс не проверяем.
 EXEMPT = {"classic_table"}
-MAX_NEUTRAL = 25.0   # максимальная доля «ровно 1.0», %
+# Задуманная доля «ровно 1.0» по таблицам (требование игрока: 70 %).
+NEUTRAL_TARGET = {"default_table": 70.0, "chaos_table": 30.0, "apocalypse_table": 10.0}
+NEUTRAL_TOLERANCE = 1.0   # %
+
+# Края, которые обязаны существовать: (нижняя граница полосы, что это значит)
+MUST_HAVE_LUCK = [(100.0, "очень круто"), (1000.0, "дар Солянки")]
+MUST_HAVE_UNLUCK = [(0.01, "очень плохо"), (0.001, "карма")]
 SAMPLES = 200_000
 
 
@@ -62,8 +71,17 @@ def main() -> int:
             continue
         if abs(luck - unluck) > TOLERANCE:
             problems.append(f"{name}: перекос удача/неудача {luck - unluck:+.2f} %")
-        if neutral > MAX_NEUTRAL:
-            problems.append(f"{name}: слишком много нейтрали {neutral:.2f} % (макс {MAX_NEUTRAL} %)")
+        target = NEUTRAL_TARGET.get(name)
+        if target is not None and abs(neutral - target) > NEUTRAL_TOLERANCE:
+            problems.append(f"{name}: доля «ровно 1x» {neutral:.2f} %, а должно быть {target:.2f} %")
+
+        # Края таблицы должны быть отдельными, осмысленными полосами.
+        for edge, meaning in MUST_HAVE_LUCK:
+            if not any(hi > 1.0 and lo <= edge < hi for lo, hi, _ in bands):
+                problems.append(f"{name}: нет полосы «{meaning}» ({edge:g}x)")
+        for edge, meaning in MUST_HAVE_UNLUCK:
+            if not any(lo < 1.0 and lo <= edge < hi for lo, hi, _ in bands):
+                problems.append(f"{name}: нет полосы «{meaning}» ({edge:g}x)")
 
         # зеркальность: каждой удачной полосе — неудачная того же веса
         good = [(lo, w) for lo, hi, w in bands if hi > 1.0]

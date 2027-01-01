@@ -19,6 +19,7 @@ import net.minecraft.util.math.Direction;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.solyanka.core.Karma;
 
 /**
  * C-05 «Постановка блока».
@@ -50,7 +51,8 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
         }
         if (m < 1.0) {
             if (world.random.nextDouble() < 1.0 - m) {
-                // Блок не ставится, но рука «щёлкает» — как при неудачной установке.
+                // Блок не ставится — и бьёт по пальцам.
+                Karma.hurt(player, m, 0.9);
                 return ActionResult.SUCCESS;
             }
             return ActionResult.PASS;

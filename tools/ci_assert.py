@@ -67,6 +67,10 @@ def main() -> int:
     balance = smoke.get("solyanka balance", "")
     check("/solyanka balance показывает удачу и неудачу",
           "удача" in balance and "неудача" in balance, balance[:300])
+    check("/solyanka balance: ровно 1x = 70 %",
+          "ровно 1x 70.00" in balance, balance[:300])
+    check("/solyanka balance: карма (прямой урон) включена",
+          "карма" in balance and "вкл" in balance, balance[:300])
 
     modules = smoke.get("solyanka modules", "")
     for mod in ("multipliers", "enchant", "mobs", "arrows"):

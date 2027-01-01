@@ -3,6 +3,7 @@ package com.solyanka.mechanics;
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.DropListener;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-29 «Стрижка овец»: количество шерсти умножается на m (кап 1024).
@@ -23,6 +24,10 @@ public final class ShearingMechanic extends AbstractMechanic implements DropList
     public double scaleDrop(ServerPlayerEntity player, Source source, double m) {
         if (source != Source.SHEARING || m == 1.0) {
             return 1.0;
+        }
+        if (m < 1.0) {
+            // Добыча пропала — и расплата: неудача не бывает «пустой».
+            Karma.hurt(player, m, 2.5);
         }
         return Math.min(m, 1024.0);
     }

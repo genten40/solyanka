@@ -196,15 +196,26 @@ public final class SelfTest {
                 com.solyanka.core.MultiplierRoll.balanceOf(table);
         if ("classic_table".equals(table)) {
             ok.add("баланс: таблица classic_table (как в 1.2.x, 80 % бросков — ровно 1x)");
-        } else if (Math.abs(balance.skew()) <= 0.51) {
-            ok.add(String.format(
-                    "баланс: удача %.2f %% / неудача %.2f %% / ровно 1x %.2f %% (%s)",
-                    balance.luck(), balance.unluck(), balance.neutral(), table));
-        } else {
+        } else if (Math.abs(balance.skew()) > 0.51) {
             fail.add(String.format(
                     "баланс: перекос %.2f %% — удача %.2f %%, неудача %.2f %% (%s)",
                     balance.skew(), balance.luck(), balance.unluck(), table));
+        } else {
+            ok.add(String.format(
+                    "баланс: удача %.2f %% / неудача %.2f %% / ровно 1x %.2f %% (%s)",
+                    balance.luck(), balance.unluck(), balance.neutral(), table));
         }
+
+        // 10.1 Требование игрока: ровно 1x — 70 % бросков.
+        double expectedNeutral = switch (table) {
+            case "chaos_table" -> 30.0;
+            case "apocalypse_table" -> 10.0;
+            case "classic_table" -> 80.0;
+            default -> 70.0;
+        };
+        double neutralDiff = Math.abs(balance.neutral() - expectedNeutral);
+        (neutralDiff <= 1.0 ? ok : fail).add(String.format(
+                "ровно 1x: %.2f %% (ожидалось %.0f %%)", balance.neutral(), expectedNeutral));
 
         // 11. Компенсация неудач.
         boolean pity = ConfigManager.get().getBool("multiplier.pityEnabled");
@@ -218,6 +229,32 @@ public final class SelfTest {
         ok.add(penalties
                 ? "неудача: штрафы включены (меньше дропа, слабее удар, потерянные предметы)"
                 : "неудача: штрафы выключены — при m < 1 механики просто не дают бонуса");
+
+        // 13. «Карма»: неудача обязана вредить игроку напрямую.
+        boolean karma = ConfigManager.get().getBool("balance.karma");
+        if (!karma) {
+            ok.add("карма: прямой урон выключен (balance.karma=false)");
+        } else {
+            float light = com.solyanka.core.Karma.damage(0.5, 1.0);
+            float heavy = com.solyanka.core.Karma.damage(0.05, 1.0);
+            float lethal = com.solyanka.core.Karma.damage(0.001, 1.0);
+            boolean grows = light > 0.0f && light < heavy && heavy < lethal;
+            boolean deadly = com.solyanka.core.Karma.damage(0.001, 4.0) >= 20.0f;
+            (grows && deadly ? ok : fail).add(String.format(
+                    "карма: урон растёт с провалом (0.5x → %.1f, 0.05x → %.1f, 0.001x → %.1f), "
+                            + "глубокий провал смертелен: %s",
+                    light, heavy, lethal, deadly ? "да" : "НЕТ"));
+        }
+
+        // 14. Крайние значения должны быть осмысленными событиями.
+        double epic = MultiplierRoll.chanceAtLeast(table, MultiplierRoll.SPECTACULAR);
+        double myth = MultiplierRoll.chanceAtLeast(table, MultiplierRoll.MYTHIC);
+        double doom = MultiplierRoll.chanceBelow(table, MultiplierRoll.DISASTER);
+        double curse = MultiplierRoll.chanceBelow(table, MultiplierRoll.CURSE);
+        boolean extremes = epic > 0.0 && myth > 0.0 && myth < epic && doom > 0.0 && curse > 0.0 && curse < doom;
+        (extremes ? ok : fail).add(String.format(
+                "края: 100x — %.2f %%, 1000x — %.2f %%, 0.01x — %.2f %%, 0.001x — %.2f %% (%s)",
+                epic, myth, doom, curse, table));
 
         // 7. Модули и механики.
         int loadedModules = ModuleRegistry.ids().size();

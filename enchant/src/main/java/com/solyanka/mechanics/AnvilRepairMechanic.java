@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.TransferListener;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-25 «Ремонт в наковальне»: восстанавливаемая прочность умножается на m.
@@ -43,6 +44,8 @@ public final class AnvilRepairMechanic extends AbstractMechanic implements Trans
             int damage = result.getDamage();
             int extra = Math.max(1, Math.round((maxDamage - damage) * 0.15f));
             result.setDamage(Math.min(maxDamage - 1, damage + extra));
+            // Молот наковальни достал и до пальцев.
+            Karma.hurt(player, m, 1.5);
             return;
         }
         if (result.getDamage() <= 0) {

@@ -6,6 +6,7 @@ import com.solyanka.registry.trigger.PlayerTickListener;
 
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
+import com.solyanka.core.Karma;
 
 /**
  * C-27 «Прыжок».
@@ -48,6 +49,8 @@ public final class JumpMechanic extends AbstractMechanic implements PlayerTickLi
         } else {
             player.setVelocity(velocity.x, velocity.y * Math.max(m, 0.15), velocity.z);
             player.velocityModified = true;
+            // Приземлился неудачно — подвернул ногу.
+            Karma.hurt(player, m, 0.5);
         }
     }
 }

@@ -116,6 +116,7 @@ public final class MultiplierCore {
         if (forced > 0.0) {
             Stats.record(mechanicId, forced);
             if (notify) {
+                Karma.react(player, forced);
                 ActionbarNotifier.notify(player, mechanicId, forced);
             }
             return forced;
@@ -140,6 +141,9 @@ public final class MultiplierCore {
         Stats.record(mechanicId, m);
         perPlayer.put(group, new SharedRoll(m, now));
         if (m != 1.0 && notify) {
+            // Крайние значения — событие: 100x/1000x «очень круто»,
+            // 0.01x/0.001x «очень плохо» (см. Karma).
+            Karma.react(player, m);
             ActionbarNotifier.notify(player, mechanicId, m);
         }
         return m;
@@ -184,6 +188,7 @@ public final class MultiplierCore {
         if (player != null) {
             SHARED.remove(player.getUuid());
             BAD_STREAK.remove(player.getUuid());
+            Karma.forget(player.getUuid());
         }
     }
 

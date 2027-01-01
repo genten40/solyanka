@@ -5,6 +5,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.PlayerTickListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
+import com.solyanka.core.Karma;
 
 /**
  * C-26 «Элитры»: ускорение полёта на планере.
@@ -36,11 +37,19 @@ public final class ElytraMechanic extends AbstractMechanic implements PlayerTick
             if (!penaltiesOn()) {
                 return;
             }
+            // Крыло подвело: скорость падает, а при глубоком провале полёт
+            // вообще срывается — дальше только падение и урон.
+            if (m <= 0.2) {
+                player.stopFallFlying();
+                Karma.hurt(player, m, 2.5);
+                return;
+            }
             double drag = Math.max(0.5, Math.min(1.0, cfgDouble("mechanics.C26_dragFactor")));
             double keep = Math.max(drag, m);
             Vec3d slowed = player.getVelocity().multiply(keep);
             player.setVelocity(slowed);
             player.velocityModified = true;
+            Karma.hurt(player, m, 1.0);
             return;
         }
         double cap = Math.max(0.5, cfgDouble("mechanics.C26_maxFlightSpeed"));

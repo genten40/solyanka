@@ -23,6 +23,11 @@ public final class FoodMechanic extends AbstractMechanic implements FoodListener
         if (m == 1.0) {
             return new float[]{hunger, saturation};
         }
+        if (m < 1.0 && penaltiesOn()) {
+            // Несвежая еда: голод восполняется хуже, зато наступает тошнота.
+            player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                    net.minecraft.entity.effect.StatusEffects.HUNGER, 30 * 20, 1, false, true, true));
+        }
         int cap = Math.max(1, cfgInt("mechanics.C17_foodCap"));
         float newHunger = (float) Math.min(Math.max(hunger * m, 0.0), cap);
         float newSaturation = (float) Math.min(Math.max(saturation * m, 0.0), cap);

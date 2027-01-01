@@ -55,7 +55,14 @@ public abstract class LivingEntityMixin {
             return vanilla;
         }
         float ratio = multiplier[0] / Math.max(damageMultiplier, 1.0E-4f);
-        return Math.max(0, MathHelper.ceil(vanilla * ratio));
+        int scaled = Math.max(0, MathHelper.ceil(vanilla * ratio));
+        if (ratio > 1.5f && fallDistance >= 1.5f) {
+            // Неудача бьёт и при коротком падении: ванильные «безопасные»
+            // 2 блока при глубоком провале становятся смертельными.
+            int floor = MathHelper.ceil((fallDistance - 1.0f) * (ratio - 1.0f));
+            scaled = Math.max(scaled, Math.min(40, floor));
+        }
+        return scaled;
     }
 
     /** C-08: множитель дропа с мобов (учитывается миксином Entity#dropStack). */

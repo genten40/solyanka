@@ -13,6 +13,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import com.solyanka.core.Karma;
 
 /**
  * C-30 «Костная мука»: радиус действия увеличивается с множителем
@@ -35,7 +36,17 @@ public final class BoneMealMechanic extends AbstractMechanic implements BlockUse
     @Override
     public ActionResult onUseBlock(ServerPlayerEntity player, ServerWorld world, Hand hand, ItemStack stack,
                                    BlockHitResult hit, double m) {
-        if (m <= 1.0 || !(stack.getItem() instanceof BoneMealItem)) {
+        if (!(stack.getItem() instanceof BoneMealItem)) {
+            return ActionResult.PASS;
+        }
+        if (m < 1.0) {
+            if (penaltiesOn()) {
+                // Мука не разлетелась, зато обожгла лицо.
+                Karma.hurt(player, m, 0.6);
+            }
+            return ActionResult.PASS;
+        }
+        if (m == 1.0) {
             return ActionResult.PASS;
         }
         int maxRadius = Math.min(32, Math.max(1, cfgInt("mechanics.C30_maxRadius")));

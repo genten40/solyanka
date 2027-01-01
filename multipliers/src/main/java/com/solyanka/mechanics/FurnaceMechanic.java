@@ -8,6 +8,7 @@ import net.minecraft.inventory.Inventory;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import com.solyanka.core.Karma;
 
 /**
  * C-15 «Печка и варочная стойка».
@@ -25,15 +26,15 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
 
     @Override
     public void onFurnaceTake(ServerPlayerEntity player, Inventory furnace, double m) {
-        accelerate(furnace, m);
+        accelerate(player, furnace, m);
     }
 
     @Override
     public void onBrewingTake(ServerPlayerEntity player, Inventory stand, double m) {
-        accelerate(stand, m);
+        accelerate(player, stand, m);
     }
 
-    private void accelerate(Inventory inventory, double m) {
+    private void accelerate(ServerPlayerEntity player, Inventory inventory, double m) {
         if (m == 1.0) {
             return;
         }
@@ -49,6 +50,8 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
             // Неудача: печь «остывает» — прогресс откатывается.
             if (penaltiesOn()) {
                 FurnaceAccelerator.slow(world, pos, 1, ticks);
+                // Схватился за горячую печь.
+                Karma.hurt(player, m, 1.5);
             }
             return;
         }

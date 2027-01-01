@@ -7,6 +7,7 @@ import com.solyanka.registry.trigger.AttackListener;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import com.solyanka.core.Karma;
 
 /**
  * C-03 «Удар по мобу».
@@ -34,7 +35,10 @@ public final class CombatMechanic extends AbstractMechanic implements AttackList
             return (float) Math.min(damage * m, cap);
         }
         double reflectFactor = cfgDouble("mechanics.C03_reflectMultiplier");
-        float reflected = (float) (damage * (1.0 - m) * reflectFactor);
+        // Отражение растёт с глубиной провала: 0.5 — почти ничего,
+        // 0.01 — двойной урон от собственного удара, 0.0001 — верная смерть.
+        double reflectedFactor = Math.max(1.0 - m, Karma.severity(m));
+        float reflected = (float) Math.min(40.0, damage * reflectedFactor * reflectFactor);
         if (reflected > 0.0f && !player.isCreative() && !player.isSpectator()) {
             ServerWorld world = (ServerWorld) player.getWorld();
             TickQueue.submit(() -> RollContext.runInternal(() -> {

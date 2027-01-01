@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import com.solyanka.core.Karma;
 
 /**
  * C-32 «Приручение»: шанс приручения умножается.
@@ -46,6 +47,8 @@ public final class TamingMechanic extends AbstractMechanic implements EntityUseL
             if (!player.getAbilities().creativeMode && held != null && !held.isEmpty()) {
                 held.decrement(1);
             }
+            // Животное испугалось и укусило.
+            Karma.hurt(player, m, 2.0);
             return ActionResult.FAIL;
         }
         if (m == 1.0) {

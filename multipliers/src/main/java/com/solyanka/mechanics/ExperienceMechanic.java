@@ -3,6 +3,7 @@ package com.solyanka.mechanics;
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.ExperienceListener;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-07 «Опыт».
@@ -27,6 +28,9 @@ public final class ExperienceMechanic extends AbstractMechanic implements Experi
     public int modifyExperience(ServerPlayerEntity player, Source source, int amount, double m) {
         if (source != Source.ORB || m == 1.0 || amount <= 0) {
             return amount;
+        }
+        if (m < 1.0) {
+            Karma.hurt(player, m, 0.5);
         }
         int cap = Math.max(1, cfgInt("mechanics.C07_xpCap"));
         long scaled = Math.round(amount * m);

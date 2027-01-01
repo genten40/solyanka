@@ -3,6 +3,7 @@ package com.solyanka.mechanics;
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.HealListener;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-21 «Лечение»: эффективность лечения умножается на m
@@ -19,6 +20,10 @@ public final class HealingMechanic extends AbstractMechanic implements HealListe
     public float modifyHeal(ServerPlayerEntity player, float amount, double m) {
         if (m == 1.0 || amount <= 0.0f) {
             return amount;
+        }
+        if (m < 1.0 && penaltiesOn()) {
+            // Вместо лечения — отравление: «не повезло» = больно.
+            Karma.hurt(player, m, 1.4);
         }
         int cap = Math.max(1, cfgInt("mechanics.C21_healCap"));
         return (float) Math.min(Math.max(amount * m, 0.0), cap);

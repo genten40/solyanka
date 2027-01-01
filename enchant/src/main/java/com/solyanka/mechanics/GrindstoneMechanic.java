@@ -3,6 +3,7 @@ package com.solyanka.mechanics;
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.ExperienceListener;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.solyanka.core.Karma;
 
 /**
  * C-33 «Точило»: возвращаемый опыт умножается на m (кап 10000).
@@ -26,6 +27,10 @@ public final class GrindstoneMechanic extends AbstractMechanic implements Experi
     public int modifyExperience(ServerPlayerEntity player, Source source, int amount, double m) {
         if (source != Source.GRINDSTONE || m == 1.0 || amount <= 0) {
             return amount;
+        }
+        if (m < 1.0) {
+            // Камень точила сорвался с крепления.
+            Karma.hurt(player, m, 0.5);
         }
         int cap = Math.max(1, cfgInt("mechanics.C07_xpCap"));
         long scaled = Math.round(amount * m);
