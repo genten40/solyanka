@@ -18,6 +18,11 @@ public final class GrindstoneMechanic extends AbstractMechanic implements Experi
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.GRINDSTONE;
+    }
+
+    @Override
     public int modifyExperience(ServerPlayerEntity player, Source source, int amount, double m) {
         if (source != Source.GRINDSTONE || m == 1.0 || amount <= 0) {
             return amount;

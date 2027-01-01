@@ -19,6 +19,11 @@ public final class ExperienceMechanic extends AbstractMechanic implements Experi
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.ORB;
+    }
+
+    @Override
     public int modifyExperience(ServerPlayerEntity player, Source source, int amount, double m) {
         if (source != Source.ORB || m == 1.0 || amount <= 0) {
             return amount;

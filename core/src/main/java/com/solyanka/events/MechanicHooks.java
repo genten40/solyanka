@@ -102,6 +102,10 @@ public final class MechanicHooks {
         double scale = 1.0;
         for (DropListener listener : MechanicRegistry.activeOf(DropListener.class)) {
             Mechanic mechanic = (Mechanic) listener;
+            if (!listener.supports(source)) {
+                // Чужой источник (например, рыбалка при ломании блока) — без броска.
+                continue;
+            }
             double m = MultiplierCore.roll(player, mechanic.id());
             double factor = listener.scaleDrop(player, source, m);
             if (factor > 0.0 && factor != 1.0) {
@@ -273,6 +277,9 @@ public final class MechanicHooks {
         int result = amount;
         for (ExperienceListener listener : MechanicRegistry.activeOf(ExperienceListener.class)) {
             Mechanic mechanic = (Mechanic) listener;
+            if (!listener.supports(source)) {
+                continue;
+            }
             double m = MultiplierCore.roll(player, mechanic.id());
             result = Math.max(0, listener.modifyExperience(player, source, result, m));
         }
@@ -301,6 +308,10 @@ public final class MechanicHooks {
     public static void onTakeResult(ServerPlayerEntity player, TransferListener.Source source, ItemStack result) {
         for (TransferListener listener : MechanicRegistry.activeOf(TransferListener.class)) {
             Mechanic mechanic = (Mechanic) listener;
+            if (!listener.supports(source)) {
+                // Например, «крафт» при заборе из печки или из торговли — без броска.
+                continue;
+            }
             double m = MultiplierCore.roll(player, mechanic.id(), false);
             RollContext.runInternal(() -> listener.onTakeResult(player, source, result, m));
         }

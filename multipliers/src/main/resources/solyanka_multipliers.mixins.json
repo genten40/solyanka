@@ -6,6 +6,8 @@
   "refmap": "solyanka-refmap.json",
   "mixins": [
     "AnimalEntityMixin",
+    "ArrowBundleTickMixin",
+    "ArrowEntitySpawnMixin",
     "BlockMixin",
     "BrewingPotionSlotMixin",
     "CraftingResultSlotMixin",
@@ -18,8 +20,7 @@
     "PlayerEntityMixin",
     "SheepEntityMixin",
     "TntEntityMixin",
-    "TradeOutputSlotMixin",
-    "ArrowEntitySpawnMixin"
+    "TradeOutputSlotMixin"
   ],
   "injectors": {
     "defaultRequire": 1

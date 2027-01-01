@@ -5,10 +5,10 @@ import com.solyanka.core.MultiplierCore;
 import com.solyanka.core.RollContext;
 import com.solyanka.core.TickQueue;
 import com.solyanka.events.MechanicHooks;
+import com.solyanka.multipliers.ArrowBundle;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.ArrowEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,21 +16,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * C-18 «Стрельба (лук/арбалет)».
+ * C-18 «Стрельба (лук/арбалет)» — мод «Иксы».
  *
- * <p>Это модуль «Иксы»: меняется только поведение обычной ванильной стрельбы
- * игрока — урон умножается на выпавший множитель, а при m ≥
- * {@code arrows.volleyFrom} вылетает не одна стрела, а веер.
+ * <p>Меняется только поведение обычной ванильной стрельбы игрока: урон,
+ * пучок стрел, автонаводка и взрывы по выпавшему множителю (см.
+ * {@link ArrowBundle}).
  *
- * <p>Особые стрелы (взрывные, самонаводящиеся, мультистрел) — это отдельный
- * мод «Стрелы» и отдельные предметы с крафтом; здесь их нет.
+ * <p>Если установлен мод «Стрелы», иксы на стрелы не действуют вообще —
+ * проверка в {@link ArrowBundle#iksOffForArrows()}.
  *
  * <p>И лук, и арбалет создают стрелу через {@code ArrowItem.createArrow} —
  * то есть через конструктор {@code new ArrowEntity(world, стрелок)}.
- *
- * <p>Бросок раньше делался в следующем тике через {@code TickQueue}, из-за чего
- * стрела успевала улететь, а часть выстрелов (арбалет) вообще не перехватывалась.
- * Теперь множитель считается синхронно, до спавна стрелы.
+ * Множитель считается синхронно, до спавна стрелы: раньше бросок откладывался
+ * на следующий тик и часть выстрелов проходила мимо.
  */
 @Mixin(ArrowEntity.class)
 public abstract class ArrowEntitySpawnMixin {
@@ -41,58 +39,38 @@ public abstract class ArrowEntitySpawnMixin {
             return;
         }
         if (RollContext.isProcessing()) {
-            // Стрелы, созданные самим модом (веер), не запускают новый бросок.
+            // Стрелы пучка, созданные самим модом, не запускают новый бросок.
             return;
         }
         if (!ConfigManager.get().getBool("mechanics.C18_shooting")) {
             return;
         }
+        if (ArrowBundle.iksOffForArrows()) {
+            // Стрельбой управляет мод «Стрелы» — иксы не вмешиваются.
+            return;
+        }
         ArrowEntity self = (ArrowEntity) (Object) this;
 
-        // Один бросок на выстрел: урон и количество стрел считаются по одному числу.
         double multiplier = MultiplierCore.roll(player, "C-18");
         MechanicHooks.onArrowShot(player, self, 0, multiplier);
         if (multiplier <= 1.0) {
             return;
         }
+        ArrowBundle.configure(self, multiplier);
 
-        double volleyFrom = ConfigManager.get().getDouble("arrows.volleyFrom");
+        double volleyFrom = ConfigManager.get().getDouble("mechanics.C18_volleyFrom");
         if (volleyFrom <= 0.0) {
             volleyFrom = 1.1;
         }
         if (multiplier < volleyFrom) {
             return;
         }
-        int maxArrows = Math.max(1, ConfigManager.get().getInt("mechanics.C18_maxArrows"));
-        int arrows = (int) Math.min(Math.max(2, Math.round(multiplier)), maxArrows);
-        // Дополнительные стрелы создаём в следующем тике: основная ещё не в мире.
-        TickQueue.submit(() -> RollContext.runInternal(
-                () -> solyanka$volley(player, self, arrows - 1, multiplier)));
-    }
-
-    /** Веер: дополнительные стрелы вокруг основной. */
-    private void solyanka$volley(ServerPlayerEntity player, ArrowEntity self, int count, double multiplier) {
-        if (self.isRemoved() || !(self.getWorld() instanceof ServerWorld world)) {
+        int size = ArrowBundle.bundleSize(multiplier);
+        if (size <= 1) {
             return;
         }
-        double spreadDegrees = 5.0;
-        double half = (count + 1) / 2.0;
-        for (int i = 0; i < count; i++) {
-            double offset = (i + 1 - half) * spreadDegrees;
-            ArrowEntity extra = new ArrowEntity(world, player);
-            extra.setPos(self.getX(), self.getY(), self.getZ());
-            double angle = Math.toRadians(offset);
-            double vx = self.getVelocity().x;
-            double vz = self.getVelocity().z;
-            double rotatedX = vx * Math.cos(angle) - vz * Math.sin(angle);
-            double rotatedZ = vx * Math.sin(angle) + vz * Math.cos(angle);
-            extra.setVelocity(rotatedX, self.getVelocity().y,
-                    rotatedZ, (float) self.getVelocity().length(), 1.0f);
-            extra.setDamage(Math.max(self.getDamage() * 0.5, 1.0));
-            // Дополнительные стрелы получают тот же множитель (уже посчитанный).
-            final int index = i + 1;
-            MechanicHooks.onArrowShot(player, extra, index, multiplier);
-            world.spawnEntity(extra);
-        }
+        // Основная стрела ещё не в мире — остальные добавляем следующим тиком.
+        TickQueue.submit(() -> RollContext.runInternal(
+                () -> ArrowBundle.spawnBundle(player, self, size - 1, multiplier)));
     }
 }

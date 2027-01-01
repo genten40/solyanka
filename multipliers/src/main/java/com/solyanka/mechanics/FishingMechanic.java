@@ -15,6 +15,11 @@ public final class FishingMechanic extends AbstractMechanic implements DropListe
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.FISHING;
+    }
+
+    @Override
     public double scaleDrop(ServerPlayerEntity player, Source source, double m) {
         if (source != Source.FISHING || m == 1.0) {
             return 1.0;

@@ -21,6 +21,11 @@ public final class TradingMechanic extends AbstractMechanic implements TransferL
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.TRADE;
+    }
+
+    @Override
     public void onTakeResult(ServerPlayerEntity player, Source source, ItemStack result, double m) {
         if (source != Source.TRADE || m == 1.0 || result.isEmpty()) {
             return;

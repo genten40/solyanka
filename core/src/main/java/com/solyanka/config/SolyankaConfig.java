@@ -123,6 +123,8 @@ public final class SolyankaConfig {
         c.putBool("smartMobs.everyHostile", true, "Уникальная тактика для каждого враждебного моба (E8)");
 
         // ---------------------- Модуль F: стрелы ----------------------
+        c.putBool("arrows.takeOverShooting", false,
+                "Мод «Стрелы» перехватывает стрельбу: иксы на стрелы не действуют (включается автоматически, когда у мода стрел появятся свои механики)");
         c.putBool("arrows.enabled", true, "Включить особые стрелы (самонаводящиеся и взрывные)");
         c.putInt("arrows.homingThreshold", 3, "Мод «Стрелы»: множитель, с которого стрела самонаводящаяся (задел на GEN-7)");
         c.putInt("arrows.explosiveThreshold", 10, "Мод «Стрелы»: множитель, с которого стрела взрывная (задел на GEN-7)");
@@ -154,7 +156,7 @@ public final class SolyankaConfig {
                 {"C15_furnace", "C-15", "Печка и варочная стойка (ускорение процесса)"},
                 {"C16_fishing", "C-16", "Рыбалка (улов умножается)"},
                 {"C17_food", "C-17", "Еда (насыщение умножается)"},
-                {"C18_shooting", "C-18", "Стрельба из лука/арбалета (залп веером)"},
+                {"C18_shooting", "C-18", "Стрельба из лука/арбалета (пучок, автонаводка, взрывы)"},
                 {"C19_explosions", "C-19", "Взрывы (сила умножается, кап радиуса 32)"},
                 {"C20_shield_block", "C-20", "Блокирование щитом"},
                 {"C21_healing", "C-21", "Лечение"},
@@ -199,7 +201,21 @@ public final class SolyankaConfig {
         c.putDouble("mechanics.C13_maxCritChance", 0.75, "C-13: максимальный шанс крита");
         c.putDouble("mechanics.C14_cap", 1024, "C-14: кап количества предметов крафта");
         c.putInt("mechanics.C15_maxAccelerationTicks", 1200, "C-15: кап ускорения плавки/варки (тиков)");
-        c.putInt("mechanics.C18_maxArrows", 32, "C-18: максимум стрел в залпе");
+        c.putInt("mechanics.C18_maxArrows", 32, "C-18: максимум стрел в пучке");
+        c.putDouble("mechanics.C18_volleyFrom", 1.1, "C-18: с какого множителя стрел больше одной");
+        c.putDouble("mechanics.C18_homingThreshold", 3.0, "C-18: с какого множителя весь пучок самонаводится");
+        c.putDouble("mechanics.C18_explosiveThreshold", 10.0, "C-18: с какого множителя весь пучок взрывается");
+        c.putDouble("mechanics.C18_homingTurnDegPerTick", 6.0, "C-18: доворот самонаводящейся стрелы, градусы за тик");
+        c.putDouble("mechanics.C18_homingRange", 40.0, "C-18: радиус самонаведения");
+        c.putDouble("mechanics.C18_explosionRadiusBase", 2.5, "C-18: базовый радиус взрыва стрелы");
+        c.putDouble("mechanics.C18_explosionRadiusPerLog", 1.2, "C-18: прибавка радиуса на каждый порядок множителя");
+        c.putDouble("mechanics.C18_explosionRadiusMax", 8.0, "C-18: максимум радиуса взрыва стрелы");
+        c.putBool("mechanics.C18_explosiveBreakBlocks", false, "C-18: разрушают ли взрывы стрел блоки");
+        c.putInt("mechanics.C18_explosionsPerTick", 8, "C-18: максимум взрывов стрел за тик");
+        c.putDouble("mechanics.C18_explosionPowerBase", 2.0, "C-18: базовая сила взрыва стрелы");
+        c.putDouble("mechanics.C18_explosionPowerPerLog", 1.5, "C-18: прибавка силы взрыва на каждый порядок множителя");
+        c.putDouble("mechanics.C18_explosionPowerMax", 12.0, "C-18: максимум силы взрыва стрелы");
+        c.putDouble("mechanics.C18_maxDamage", 1000000.0, "C-18: потолок урона одной стрелы");
         c.putInt("mechanics.C19_maxRadius", 32, "C-19: кап радиуса взрыва");
         c.putBool("mechanics.C23_enderPearl", false,
                 "C-23: действует ли множитель на эндер-пёрл (по умолчанию нет)");

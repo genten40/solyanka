@@ -22,4 +22,12 @@ public interface DropListener {
      * @return коэффициент (1.0 — не вмешиваться)
      */
     double scaleDrop(ServerPlayerEntity player, Source source, double m);
+
+    /**
+     * Касается ли механику этот источник дропа. Если нет — бросок кубика
+     * НЕ делается, иначе игрок видел «иксы рыбалки», ломая блок.
+     */
+    default boolean supports(Source source) {
+        return true;
+    }
 }

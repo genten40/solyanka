@@ -15,6 +15,11 @@ public final class BlockDropMechanic extends AbstractMechanic implements DropLis
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.BLOCK;
+    }
+
+    @Override
     public double scaleDrop(ServerPlayerEntity player, Source source, double m) {
         if (source != Source.BLOCK || m == 1.0) {
             return 1.0;

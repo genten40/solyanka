@@ -15,6 +15,11 @@ public final class ShearingMechanic extends AbstractMechanic implements DropList
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.SHEARING;
+    }
+
+    @Override
     public double scaleDrop(ServerPlayerEntity player, Source source, double m) {
         if (source != Source.SHEARING || m == 1.0) {
             return 1.0;

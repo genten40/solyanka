@@ -19,6 +19,11 @@ public final class CraftingMechanic extends AbstractMechanic implements Transfer
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.CRAFTING;
+    }
+
+    @Override
     public void onTakeResult(ServerPlayerEntity player, Source source, ItemStack result, double m) {
         if (source != Source.CRAFTING || m <= 1.0 || result.isEmpty()) {
             return;

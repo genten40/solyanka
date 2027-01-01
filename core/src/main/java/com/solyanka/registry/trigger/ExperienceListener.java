@@ -16,4 +16,9 @@ public interface ExperienceListener {
 
     /** @return новое количество опыта */
     int modifyExperience(ServerPlayerEntity player, Source source, int amount, double m);
+
+    /** Касается ли механику этот источник опыта (иначе броска нет). */
+    default boolean supports(Source source) {
+        return true;
+    }
 }

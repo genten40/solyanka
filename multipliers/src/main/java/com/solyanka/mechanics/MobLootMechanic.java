@@ -15,6 +15,11 @@ public final class MobLootMechanic extends AbstractMechanic implements DropListe
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.MOB;
+    }
+
+    @Override
     public double scaleDrop(ServerPlayerEntity player, Source source, double m) {
         if (source != Source.MOB || m == 1.0) {
             return 1.0;

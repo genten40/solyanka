@@ -22,6 +22,11 @@ public final class AnvilRepairMechanic extends AbstractMechanic implements Trans
     }
 
     @Override
+    public boolean supports(Source source) {
+        return source == Source.ANVIL;
+    }
+
+    @Override
     public void onTakeResult(ServerPlayerEntity player, Source source, ItemStack result, double m) {
         if (source != Source.ANVIL || m <= 1.0 || result.isEmpty()) {
             return;

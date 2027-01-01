@@ -52,9 +52,13 @@ public final class SelfTest {
                 "multiplier.actionRollTicks",
                 "mechanics.C18_shooting",
                 "mechanics.C28_cooldownTicks",
-                "arrows.volleyFrom",
-                "arrows.homingThreshold",
-                "arrows.explosiveThreshold",
+                "mechanics.C18_volleyFrom",
+                "mechanics.C18_homingThreshold",
+                "mechanics.C18_explosiveThreshold",
+                "mechanics.C18_maxArrows",
+                "mechanics.C18_maxDamage",
+                "mechanics.C18_explosionPowerMax",
+                "arrows.takeOverShooting",
                 "mechanics.C23_enderPearl"
         };
         List<String> missing = new ArrayList<>();
@@ -105,6 +109,78 @@ public final class SelfTest {
             (hasShooting ? ok : fail).add(hasShooting
                     ? "иксы: механика C-18 (стрельба) на месте"
                     : "модуль множителей загружен, но C-18 не зарегистрирована");
+        }
+
+        // 8. Свой источник: механика откликается только на своё действие.
+        //    Раньше бросок делался для всех слушателей, и ломание блока могло
+        //    выдать «иксы рыбалки». Теперь у каждой механики есть supports(),
+        //    а MechanicHooks пропускает чужие источники до броска.
+        java.util.List<String> foreign = new ArrayList<>();
+        for (Mechanic mechanic : MechanicRegistry.all()) {
+            if (mechanic instanceof com.solyanka.registry.trigger.DropListener listener) {
+                int n = 0;
+                for (com.solyanka.registry.trigger.DropListener.Source src
+                        : com.solyanka.registry.trigger.DropListener.Source.values()) {
+                    if (listener.supports(src)) {
+                        n++;
+                    }
+                }
+                if (n == 0 || n > 2) {
+                    foreign.add(mechanic.id() + " (дроп: " + n + " действий)");
+                }
+            }
+            if (mechanic instanceof com.solyanka.registry.trigger.ExperienceListener listener) {
+                int n = 0;
+                for (com.solyanka.registry.trigger.ExperienceListener.Source src
+                        : com.solyanka.registry.trigger.ExperienceListener.Source.values()) {
+                    if (listener.supports(src)) {
+                        n++;
+                    }
+                }
+                if (n == 0 || n > 2) {
+                    foreign.add(mechanic.id() + " (опыт: " + n + " действий)");
+                }
+            }
+            if (mechanic instanceof com.solyanka.registry.trigger.TransferListener listener) {
+                int n = 0;
+                for (com.solyanka.registry.trigger.TransferListener.Source src
+                        : com.solyanka.registry.trigger.TransferListener.Source.values()) {
+                    if (listener.supports(src)) {
+                        n++;
+                    }
+                }
+                if (n == 0 || n > 2) {
+                    foreign.add(mechanic.id() + " (перенос: " + n + " действий)");
+                }
+            }
+        }
+        (foreign.isEmpty() ? ok : fail).add(foreign.isEmpty()
+                ? "иксы: каждая механика слушает только своё действие"
+                : "иксы: механики слушают чужие действия — " + String.join(", ", foreign));
+
+        // 9. Иксы на стрелы: пучок растёт с множителем, 1000x и 10000x различаются.
+        if (installed.contains("multipliers")) {
+            try {
+                Class<?> bundle = Class.forName("com.solyanka.multipliers.ArrowBundle");
+                java.lang.reflect.Method size = bundle.getMethod("bundleSize", double.class);
+                int n10 = ((Number) size.invoke(null, 10.0)).intValue();
+                int n100 = ((Number) size.invoke(null, 100.0)).intValue();
+                int n1000 = ((Number) size.invoke(null, 1000.0)).intValue();
+                int n10000 = ((Number) size.invoke(null, 10000.0)).intValue();
+                boolean grows = n10 <= n100 && n100 < n1000 && n1000 < n10000;
+                (grows ? ok : fail).add(grows
+                        ? String.format("стрелы: пучок %d/%d/%d/%d стрел (10x/100x/1000x/10000x)",
+                                n10, n100, n1000, n10000)
+                        : String.format("стрелы: пучок не растёт с множителем (%d/%d/%d/%d)",
+                                n10, n100, n1000, n10000));
+                java.lang.reflect.Method off = bundle.getMethod("iksOffForArrows");
+                boolean offNow = (Boolean) off.invoke(null);
+                ok.add(offNow
+                        ? "стрелы: стрельбой управляет мод «Стрелы» — иксы на стрелы выключены"
+                        : "стрелы: иксы стреляют пучком сами (мод «Стрелы» не вмешивается)");
+            } catch (Throwable t) {
+                fail.add("стрелы: ArrowBundle недоступен — " + t.getClass().getSimpleName());
+            }
         }
 
         // 7. Модули и механики.
