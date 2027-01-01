@@ -95,8 +95,9 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
     }
 
     /**
-     * Радиус сферы копки по общей кривой: 10× → 5, 100× → 10, 1000× → 12,
-     * 10000× → 14 (потолок {@code mechanics.C01_sphereRadius}).
+     * Радиус сферы копки по общей кривой: 10× → 5, 100× → 10, 1000× → 13,
+     * 10000× → 16 (потолок {@code mechanics.C01_sphereRadius}). Объём растёт
+     * как куб радиуса: 524 → 4189 → 9203 → 17157 блоков.
      *
      * <p>Прежний максимум был {@code 3·log10(m)} с потолком 10, то есть
      * 10000× давал радиус 10 — теперь столько же даёт 100×, как и просил
@@ -105,7 +106,7 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
     public static int sphereRadius(double m) {
         int maxRadius = Math.max(1, com.solyanka.config.ConfigManager.get()
                 .getInt("mechanics.C01_sphereRadius"));
-        return Math.min(maxRadius, com.solyanka.core.Power.curveInt(m, 5, 10, 12, 14, 1));
+        return Math.min(maxRadius, com.solyanka.core.Power.curveInt(m, 5, 10, 13, 16, 1));
     }
 
     /** Направление взгляда игрока, приведённое к оси. */

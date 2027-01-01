@@ -86,5 +86,8 @@
   "solyanka.tier.medium": "ощутимо",
   "solyanka.tier.hard": "тяжело",
   "solyanka.tier.catastrophe": "катастрофа",
-  "solyanka.fall.launch": "Падение прощено: отбросило на %2$s блоков (%1$s)"
+  "solyanka.fall.launch": "Падение прощено: отбросило на %2$s блоков (%1$s)",
+  "solyanka.place.steal": "Руки дрогнули (%1$s): блок не встал, и %2$s блоков пропало",
+  "solyanka.place.no_block": "Руки дрогнули (%1$s): блок не встал",
+  "solyanka.place.dropped": "Руки дрогнули (%1$s): блок не встал, %2$s блоков выпало под ноги"
 }

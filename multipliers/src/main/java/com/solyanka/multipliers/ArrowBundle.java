@@ -78,14 +78,14 @@ public final class ArrowBundle {
     /**
      * Сколько стрел в пучке — по общей кривой силы ({@link com.solyanka.core.Power}).
      *
-     * <p>Якоря: 10× → 8, 100× → 32, 1000× → 48, 10000× → 64.
-     * Прежний максимум (32) теперь достигается уже на 100× — это требование
-     * игрока «100× должно ощущаться как раньше 10000×», а выше 100× пучок
-     * продолжает расти, пока хватает потолка {@code mechanics.C18_maxArrows}.
+     * <p>Якоря: 10× → 8, 100× → 32, 1000× → 96, 10000× → 160.
+     * Прежний максимум (32) достигается уже на 100×, а 10000× стреляет в
+     * 5 раз большим пучком и в 3 раза более сильными взрывами — вместе это
+     * даёт ~117× по «мощности залпа» (см. BALANCE.md), как и требуется.
      */
     public static int bundleSize(double m) {
         int cap = Math.max(2, ConfigManager.get().getInt("mechanics.C18_maxArrows"));
-        return Math.min(cap, com.solyanka.core.Power.curveInt(m, 8, 32, 48, 64, 2));
+        return Math.min(cap, com.solyanka.core.Power.curveInt(m, 8, 32, 96, 160, 2));
     }
 
     /**
@@ -214,6 +214,33 @@ public final class ArrowBundle {
     }
 
     /** Взорвать стрелу. Радиус растёт с множителем: 1000× и 10000× заметно отличаются. */
+    /**
+     * Радиус взрыва одной стрелы: 10× → 3.5, 100× → 7.3 (прежний максимум),
+     * 1000× → 13, 10000× → 20. Потолок — {@code mechanics.C18_explosionRadiusMax}.
+     */
+    public static double explosionRadius(double m) {
+        double maxRadius = ConfigManager.get().getDouble("mechanics.C18_explosionRadiusMax");
+        return Math.min(maxRadius, com.solyanka.core.Power.curve(m, 3.5, 7.3, 13.0, 20.0));
+    }
+
+    /** Сила взрыва одной стрелы: 3.5 / 8 / 15 / 25 (потолок {@code mechanics.C18_explosionPowerMax}). */
+    public static double explosionPower(double m) {
+        double powerMax = ConfigManager.get().getDouble("mechanics.C18_explosionPowerMax");
+        return Math.max(0.5, Math.min(powerMax, com.solyanka.core.Power.curve(m, 3.5, 8.0, 15.0, 25.0)));
+    }
+
+    /**
+     * «Мощность залпа» — сколько вреда наносит один выстрел целиком:
+     * число стрел × площадь взрыва × сила взрыва.
+     *
+     * <p>Требование игрока: 10000× должно быть примерно в 100 раз мощнее 100×.
+     * Считается функцией, чтобы это проверял selftest, а не глаз.
+     */
+    public static double volleyPower(double m) {
+        double radius = explosionRadius(m);
+        return bundleSize(m) * radius * radius * explosionPower(m);
+    }
+
     private static void explode(ArrowEntity arrow, ServerWorld world) {
         SolyankaEntityData data = (SolyankaEntityData) arrow;
         data.solyanka$setBool(KEY_EXPLOSIVE, false);
@@ -223,15 +250,11 @@ public final class ArrowBundle {
         }
         double m = Math.max(1.0, data.solyanka$getDouble(KEY_MULT));
         // Радиус и сила — по общей кривой: 10× → 3.5, 100× → 7.3 (прежний
-        // максимум!), 1000× → 12, 10000× → 18. Потолки из конфига остаются
+        // максимум!), 1000× → 13, 10000× → 20. Потолки из конфига остаются
         // последней страховкой. Ключи …RadiusBase/…PerLog больше не используются
         // (оставлены, чтобы не ломать старые конфиги).
-        double maxRadius = ConfigManager.get().getDouble("mechanics.C18_explosionRadiusMax");
-        double powerMax = ConfigManager.get().getDouble("mechanics.C18_explosionPowerMax");
-        float radius = (float) Math.min(maxRadius,
-                com.solyanka.core.Power.curve(m, 3.5, 7.3, 12.0, 18.0));
-        float power = (float) Math.max(0.5, Math.min(powerMax,
-                com.solyanka.core.Power.curve(m, 3.5, 8.0, 14.0, 22.0)));
+        float radius = (float) explosionRadius(m);
+        float power = (float) explosionPower(m);
 
         double x = arrow.getX();
         double y = arrow.getBodyY(0.5);

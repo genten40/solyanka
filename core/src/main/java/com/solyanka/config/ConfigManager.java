@@ -100,7 +100,7 @@ public final class ConfigManager {
     }
 
     /** Текущая версия схемы конфига (см. {@link #migrate}). */
-    private static final int SCHEMA_VERSION = 2;
+    private static final int SCHEMA_VERSION = 3;
 
     /**
      * Обновление конфига со старой схемы.
@@ -115,15 +115,18 @@ public final class ConfigManager {
      */
     private static boolean migrate(SolyankaConfig c) {
         boolean changed = false;
-        changed |= upgradeInt(c, "mechanics.C18_maxArrows", 32, 64);
-        changed |= upgradeDouble(c, "mechanics.C18_explosionRadiusMax", 8.0, 18.0);
-        changed |= upgradeDouble(c, "mechanics.C18_explosionPowerMax", 12.0, 22.0);
-        changed |= upgradeInt(c, "mechanics.C05_maxBlocks", 64, 1000);
-        changed |= upgradeInt(c, "mechanics.C01_sphereRadius", 10, 14);
-        changed |= upgradeInt(c, "mechanics.C01_maxBlocks", 4096, 8192);
-        changed |= upgradeInt(c, "performance.maxQueueBlocks", 4096, 8192);
-        changed |= upgradeInt(c, "mechanics.C30_maxRadius", 32, 48);
-        changed |= upgradeInt(c, "mechanics.C04_maxLaunch", 64, 120);
+        // Цепочка: если стоит любое из ПРЕЖНИХ значений по умолчанию — поднимаем
+        // до нового. Своё значение игрока (не совпавшее ни с одним) не трогаем.
+        changed |= upgradeIntChain(c, "mechanics.C18_maxArrows", new int[]{32, 64}, 256);
+        changed |= upgradeDoubleChain(c, "mechanics.C18_explosionRadiusMax", new double[]{8.0, 18.0}, 26.0);
+        changed |= upgradeDoubleChain(c, "mechanics.C18_explosionPowerMax", new double[]{12.0, 22.0}, 30.0);
+        changed |= upgradeIntChain(c, "mechanics.C18_explosionsPerTick", new int[]{8}, 24);
+        changed |= upgradeIntChain(c, "mechanics.C05_maxBlocks", new int[]{64, 1000}, 12000);
+        changed |= upgradeIntChain(c, "mechanics.C01_sphereRadius", new int[]{10, 14}, 16);
+        changed |= upgradeIntChain(c, "mechanics.C01_maxBlocks", new int[]{4096, 8192}, 16384);
+        changed |= upgradeIntChain(c, "mechanics.C30_maxRadius", new int[]{32, 48}, 64);
+        changed |= upgradeIntChain(c, "mechanics.C04_maxLaunch", new int[]{64}, 120);
+        changed |= upgradeIntChain(c, "performance.maxQueueBlocks", new int[]{4096, 8192}, 16384);
         if (c.has("config.version")) {
             if (c.getInt("config.version") != SCHEMA_VERSION) {
                 c.setRaw("config.version", SCHEMA_VERSION);
@@ -136,27 +139,35 @@ public final class ConfigManager {
         return changed;
     }
 
-    private static boolean upgradeInt(SolyankaConfig c, String key, int oldValue, int newValue) {
+    private static boolean upgradeIntChain(SolyankaConfig c, String key, int[] oldValues, int newValue) {
         if (!c.has(key) || !(c.get(key) instanceof Number number)) {
             return false;
         }
-        if (Math.abs(number.doubleValue() - oldValue) > 1e-9) {
-            return false;
+        double value = number.doubleValue();
+        for (int old : oldValues) {
+            if (Math.abs(value - old) < 1e-9) {
+                c.setRaw(key, newValue);
+                return true;
+            }
         }
-        c.setRaw(key, newValue);
-        return true;
+        return false;
     }
 
-    private static boolean upgradeDouble(SolyankaConfig c, String key, double oldValue, double newValue) {
+    private static boolean upgradeDoubleChain(SolyankaConfig c, String key, double[] oldValues, double newValue) {
         if (!c.has(key) || !(c.get(key) instanceof Number number)) {
             return false;
         }
-        if (Math.abs(number.doubleValue() - oldValue) > 1e-9) {
-            return false;
+        double value = number.doubleValue();
+        for (double old : oldValues) {
+            if (Math.abs(value - old) < 1e-9) {
+                c.setRaw(key, newValue);
+                return true;
+            }
         }
-        c.setRaw(key, newValue);
-        return true;
+        return false;
     }
+
+
 
     /**
      * Пресеты из ТЗ (раздел 9): vanilla_off, balanced, chaos, apocalypse.

@@ -103,7 +103,7 @@ public final class SolyankaConfig {
 
         // ------------------- Производительность и защита ---------------
         c.putInt("performance.blocksPerTick", 256, "Лимит блоков на тик для массовых операций");
-        c.putInt("performance.maxQueueBlocks", 8192, "Максимум блоков в очереди за одно событие");
+        c.putInt("performance.maxQueueBlocks", 16384, "Максимум блоков в очереди за одно событие");
         c.putBool("performance.tpsGuard", true, "Включать TPS-Guard (снижение бюджетов при просадке)");
         c.putDouble("performance.tpsGuardThreshold", 18.0, "Порог TPS для TPS-Guard");
         c.putBool("performance.respectMobGriefing", true, "Уважать gamerule mobGriefing в действиях мобов");
@@ -200,16 +200,16 @@ public final class SolyankaConfig {
         }
 
         // Параметры отдельных механик
-        c.putInt("mechanics.C01_maxBlocks", 8192, "C-01: максимум блоков за одно событие");
+        c.putInt("mechanics.C01_maxBlocks", 16384, "C-01: максимум блоков за одно событие");
         c.putInt("mechanics.C01_sphereThreshold", 500, "C-01: с какого множителя копается сфера");
-        c.putInt("mechanics.C01_sphereRadius", 14, "C-01: максимальный радиус сферы");
+        c.putInt("mechanics.C01_sphereRadius", 16, "C-01: максимальный радиус сферы");
         c.putDouble("mechanics.C01_minMultiplierToBreak", 0.05, "C-01: при m ≤ этого значения блок не ломается");
         c.putInt("config.version", 2, "Версия схемы конфига (нужна для авто-обновления значений)");
         c.putInt("mechanics.C02_dropCap", 1024, "C-02: кап количества предметов (предел сервера, не жадность)");
         c.putInt("mechanics.C03_damageCap", 1024, "C-03: кап урона");
         c.putDouble("mechanics.C03_reflectMultiplier", 1.0, "C-03: коэффициент отражения урона при m < 1");
         c.putInt("mechanics.C04_maxLaunch", 120, "C-04: максимальная высота подброса (блоки)");
-        c.putInt("mechanics.C05_maxBlocks", 1000, "C-05: максимум блоков в постройке");
+        c.putInt("mechanics.C05_maxBlocks", 12000, "C-05: потолок постройки (сколько x — столько блоков)");
         c.putDouble("mechanics.C06_maxSpeedMultiplier", 10.0, "C-06: кап ускорения плавания");
         c.putInt("mechanics.C06_boostTicks", 60, "C-06: длительность ускорения плавания (тиков)");
         c.putInt("mechanics.C07_xpCap", 10000, "C-07: кап опыта за один орб");
@@ -221,7 +221,7 @@ public final class SolyankaConfig {
         c.putDouble("mechanics.C13_maxCritChance", 0.75, "C-13: максимальный шанс крита");
         c.putDouble("mechanics.C14_cap", 1024, "C-14: кап количества предметов крафта");
         c.putInt("mechanics.C15_maxAccelerationTicks", 1200, "C-15: кап ускорения плавки/варки (тиков)");
-        c.putInt("mechanics.C18_maxArrows", 64, "C-18: максимум стрел в пучке");
+        c.putInt("mechanics.C18_maxArrows", 256, "C-18: максимум стрел в пучке");
         c.putDouble("mechanics.C18_selfDamageBase", 6.0,
                 "C-18: сила урона, когда провал разворачивает стрелу в стрелка");
         c.putDouble("mechanics.C18_volleyFrom", 1.1, "C-18: с какого множителя стрел больше одной");
@@ -231,12 +231,12 @@ public final class SolyankaConfig {
         c.putDouble("mechanics.C18_homingRange", 40.0, "C-18: радиус самонаведения");
         c.putDouble("mechanics.C18_explosionRadiusBase", 2.5, "C-18: базовый радиус взрыва стрелы");
         c.putDouble("mechanics.C18_explosionRadiusPerLog", 1.2, "C-18: прибавка радиуса на каждый порядок множителя");
-        c.putDouble("mechanics.C18_explosionRadiusMax", 18.0, "C-18: максимум радиуса взрыва стрелы");
+        c.putDouble("mechanics.C18_explosionRadiusMax", 26.0, "C-18: максимум радиуса взрыва стрелы");
         c.putBool("mechanics.C18_explosiveBreakBlocks", false, "C-18: разрушают ли взрывы стрел блоки");
-        c.putInt("mechanics.C18_explosionsPerTick", 8, "C-18: максимум взрывов стрел за тик");
+        c.putInt("mechanics.C18_explosionsPerTick", 24, "C-18: максимум взрывов стрел за тик");
         c.putDouble("mechanics.C18_explosionPowerBase", 2.0, "C-18: базовая сила взрыва стрелы");
         c.putDouble("mechanics.C18_explosionPowerPerLog", 1.5, "C-18: прибавка силы взрыва на каждый порядок множителя");
-        c.putDouble("mechanics.C18_explosionPowerMax", 22.0, "C-18: максимум силы взрыва стрелы");
+        c.putDouble("mechanics.C18_explosionPowerMax", 30.0, "C-18: максимум силы взрыва стрелы");
         c.putDouble("mechanics.C18_maxDamage", 1000000.0, "C-18: потолок урона одной стрелы");
         c.putInt("mechanics.C19_maxRadius", 32, "C-19: кап радиуса взрыва");
         c.putDouble("mechanics.C19_minPower", 0.15, "C-19: минимум силы взрыва при неудаче (доля)");
@@ -257,7 +257,7 @@ public final class SolyankaConfig {
         c.putInt("mechanics.C21_healCap", 1024, "C-21: кап эффективности лечения");
         c.putInt("mechanics.C22_cap", 1024, "C-22: кап количества товаров за сделку");
         c.putDouble("mechanics.C26_maxFlightSpeed", 2.5, "C-26: кап скорости полёта на элитрах (блоков за тик)");
-        c.putInt("mechanics.C30_maxRadius", 48, "C-30: максимальный радиус костной муки");
+        c.putInt("mechanics.C30_maxRadius", 64, "C-30: максимальный радиус костной муки");
         c.putInt("mechanics.C31_maxSources", 16, "C-31: максимум источников из одного ведра");
         c.putInt("mechanics.C34_incomingCap", 1024, "C-34: кап входящего урона");
         return c;

@@ -1,7 +1,9 @@
 package com.solyanka.mechanics;
 
+import com.solyanka.config.ConfigManager;
 import com.solyanka.core.BlockOps;
 import com.solyanka.core.ItemHelper;
+import com.solyanka.core.MultiplierRoll;
 import com.solyanka.core.RollContext;
 import com.solyanka.core.TickQueue;
 import com.solyanka.registry.AbstractMechanic;
@@ -11,37 +13,70 @@ import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
-import com.solyanka.core.Karma;
-import com.solyanka.core.Mishap;
 
 /**
  * C-05 «Постановка блока».
  *
- *  m &gt; 1: из блоков в инвентаре достраивается линия/стена/куб до
- *         N = clamp(round(m), 1, C05_maxBlocks) блоков; предметы реально
- *         расходуются (в креативе — не расходуются).
- *  m &lt; 1: блок не ставится с шансом (1 − m).
+ * <p>Правило простое и буквальное: <b>сколько множитель — столько блоков</b>.
  *
- * Постройка выполняется в следующем тике, чтобы не менять мир внутри
- * ванильного обработчика использования предмета.
+ * <ul>
+ *   <li>{@code m > 1} — ставится ровно {@code round(m)} блоков: 12× — дюжина,
+ *       100× — сотня (стена 10×10), 10000× — десять тысяч. Блоки берутся из
+ *       инвентаря (в креативе — нет); если их меньше, встанет сколько есть.</li>
+ *   <li>{@code m < 1} — блок не ставится вообще, а из инвентаря уходит
+ *       {@code round(1/m)} блоков того же типа: 0.5× — два блока, 0.05× —
+ *       двадцать, 0.001× — тысяча (сколько есть). Это обратная сторона того
+ *       же правила: множитель — это количество, просто отрицательное.</li>
+ * </ul>
+ *
+ * <p>Постройка выполняется порциями по {@code performance.blocksPerTick}
+ * блоков за тик, чтобы десять тысяч блоков не подвесили сервер.
  */
 public final class PlaceMechanic extends AbstractMechanic implements BlockUseListener {
+
+    /** Предел «отбора» на один провал: защита от деления на очень малое m. */
+    private static final int MAX_STEAL = 4096;
+
+    /** Предел куба постройки (32³ = 32768 позиций) — защита от бесконечного перебора. */
+    private static final int MAX_EXTENT = 40;
 
     public PlaceMechanic() {
         super("C-05", "C05_block_place");
     }
 
+    /** Сколько блоков поставить: ровно round(m), но не больше потолка. */
+    public static int placeCount(double m, int maxBlocks) {
+        if (!(m > 1.0)) {
+            return 0;
+        }
+        int cap = Math.max(1, maxBlocks);
+        return (int) Math.max(1, Math.min(Math.round(m), cap));
+    }
+
+    /** Сколько блоков уйдёт из инвентаря при провале: round(1/m). */
+    public static int stealCount(double m) {
+        if (!(m < 1.0)) {
+            return 0;
+        }
+        double raw = 1.0 / Math.max(m, 1e-6);
+        return (int) Math.max(1, Math.min(MAX_STEAL, Math.round(raw)));
+    }
+
     @Override
-    public boolean acceptsItem(net.minecraft.item.ItemStack stack) {
-        return stack != null && !stack.isEmpty() && stack.getItem() instanceof net.minecraft.item.BlockItem;
+    public boolean acceptsItem(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.getItem() instanceof BlockItem;
     }
 
     @Override
@@ -51,53 +86,53 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
             return ActionResult.PASS;
         }
         if (m < 1.0) {
-            if (world.random.nextDouble() < 1.0 - m) {
-                // СВОЙ провал постройки: руки дрогнули, и блок встал не туда,
-                // куда целились (соседняя клетка).
-                BlockPos target = hit.getBlockPos().offset(hit.getSide());
-                // Ступень задаёт, насколько «дрогнула» рука: мелочь ставит
-                // блок вплотную, тяжёлый провал — куда попало рядом.
-                int spread = com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD) ? 2 : 1;
-                BlockPos crooked = target.add(world.random.nextInt(spread * 2 + 1) - spread, 0,
-                        world.random.nextInt(spread * 2 + 1) - spread);
-                if (!crooked.equals(target) && world.getBlockState(crooked).isAir()
-                        && BlockOps.canModify(world, player, crooked)) {
-                    world.setBlockState(crooked, blockItem.getBlock().getDefaultState(), 3);
-                    if (!player.getAbilities().creativeMode) {
-                        ItemHelper.consume(player, blockItem, 1);
-                    }
-                    Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_STONE_PLACE, 0.6f, 0.7f);
-                    if (com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD)) {
-                        // Блок в руке не имеет прочности — изнашивать нечего.
-                        // Вместо «мёртвого» износа при тяжёлом провале из стака
-                        // выпадает и разбивается ещё один блок.
-                        if (!player.getAbilities().creativeMode) {
-                            ItemHelper.consume(player, blockItem, 1);
-                        }
-                        Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_STONE_BREAK, 0.7f, 1.2f);
-                    }
-                }
-                return ActionResult.SUCCESS;
-            }
-            return ActionResult.PASS;
+            return failedPlacement(player, blockItem, m);
         }
         int maxBlocks = Math.max(1, cfgInt("mechanics.C05_maxBlocks"));
         int available = player.getAbilities().creativeMode
                 ? maxBlocks
                 : ItemHelper.count(player, blockItem) - 1;
-        if (available < 1) {
-            return ActionResult.PASS;
-        }
-        int total = (int) Math.min(Math.min(com.solyanka.core.Power.curveInt(m, 27, 216, 512, 1000, 1),
-                maxBlocks), available);
+        int total = Math.min(placeCount(m, maxBlocks), available);
         if (total < 1) {
             return ActionResult.PASS;
         }
         BlockPos origin = hit.getBlockPos().offset(hit.getSide());
         Direction side = hit.getSide();
+        int limit = total;
         TickQueue.submit(() -> RollContext.runInternal(
-                () -> build(world, player, origin, side, blockItem, total)));
+                () -> build(world, player, origin, side, blockItem, limit)));
         return ActionResult.PASS;
+    }
+
+    /**
+     * Провал постройки: блок не встаёт, а блоки того же типа уходят из
+     * инвентаря. Количество — обратное множителю.
+     */
+    private ActionResult failedPlacement(ServerPlayerEntity player, BlockItem blockItem, double m) {
+        // СВОЙ провал постройки: блок не встаёт, и блоки того же типа уходят
+        // из инвентаря — обратное тому, что делает удача.
+        int want = stealCount(m);
+        boolean creative = player.getAbilities().creativeMode;
+        int taken = creative ? 0 : ItemHelper.consume(player, blockItem, want);
+        // Ступень решает, вернут ли блоки: до «тяжело» они просто выпадают под
+        // ноги, с «тяжело» и глубже — пропадают.
+        boolean lost = com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD);
+        if (taken > 0 && !lost) {
+            player.dropItem(new ItemStack(blockItem, taken), false);
+        }
+        com.solyanka.core.Mishap.sound(player,
+                net.minecraft.sound.SoundEvents.BLOCK_STONE_PLACE, 0.5f, 0.6f);
+        if (taken > 0) {
+            com.solyanka.core.Mishap.sound(player,
+                    net.minecraft.sound.SoundEvents.ENTITY_ITEM_PICKUP, 0.4f, 0.7f);
+        }
+        String key = taken == 0 ? "solyanka.place.no_block"
+                : lost ? "solyanka.place.steal" : "solyanka.place.dropped";
+        player.sendMessage(Text.translatable(key,
+                        MultiplierRoll.format(m), String.valueOf(taken))
+                .formatted(Formatting.RED), true);
+        // Ванильная постановка отменяется: при m < 1 блок не встаёт.
+        return ActionResult.SUCCESS;
     }
 
     /**
@@ -112,8 +147,7 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
             // Ванильная установка не состоялась (приват, чужой регион, отмена) — ничего не строим.
             return;
         }
-        BlockState state = blockItem.getBlock().getDefaultState();
-        int extent = (int) Math.max(1, Math.min(16, Math.round(Math.cbrt(total))));
+        int extent = (int) Math.max(1, Math.min(MAX_EXTENT, Math.ceil(Math.cbrt(Math.max(1, total)))));
         List<BlockPos> targets = new ArrayList<>(total);
         Direction.Axis normal = side.getAxis();
         Direction.Axis axisA;
@@ -139,14 +173,37 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
                 }
             }
         }
-        for (BlockPos pos : targets) {
+        placeBatch(world, player, blockItem, new ArrayDeque<>(targets));
+    }
+
+    /**
+     * Кладёт порцию блоков и, если осталось, ставит себя в очередь снова:
+     * так десять тысяч блоков растягиваются на несколько секунд, а не на один тик.
+     */
+    private void placeBatch(ServerWorld world, ServerPlayerEntity player, BlockItem blockItem,
+                            Deque<BlockPos> pending) {
+        int perTick = Math.max(16, ConfigManager.get().getInt("performance.blocksPerTick"));
+        BlockState state = blockItem.getBlock().getDefaultState();
+        boolean creative = player.getAbilities().creativeMode;
+        int placed = 0;
+        while (placed < perTick && !pending.isEmpty()) {
+            BlockPos pos = pending.pollFirst();
+            if (pos == null) {
+                break;
+            }
             if (!BlockOps.canModify(world, player, pos) || !world.getBlockState(pos).isAir()) {
                 continue;
             }
-            if (!player.getAbilities().creativeMode && ItemHelper.consume(player, blockItem, 1) <= 0) {
+            if (!creative && ItemHelper.consume(player, blockItem, 1) <= 0) {
                 break;
             }
-            BlockOps.placeBlock(world, player, pos, state);
+            if (BlockOps.placeBlock(world, player, pos, state)) {
+                placed++;
+            }
+        }
+        if (!pending.isEmpty() && (creative || ItemHelper.count(player, blockItem) > 0)) {
+            TickQueue.submit(() -> RollContext.runInternal(
+                    () -> placeBatch(world, player, blockItem, pending)));
         }
     }
 

@@ -37,6 +37,9 @@ jobs:
         run: python3 tools/check_mishaps.py
           python3 tools/check_balance.py
 
+      - name: Посторонние эффекты (множитель меняет только своё действие)
+        run: python3 tools/check_side_effects.py
+
       - name: Сборка (ядро + 4 модуля)
         run: ./gradlew build --no-daemon
 

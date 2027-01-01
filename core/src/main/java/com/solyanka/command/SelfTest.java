@@ -423,6 +423,49 @@ public final class SelfTest {
                     : String.format("сила: пучок не по кривой (%d/%d/%d/%d, на 100x ожидалось 32)",
                             bundle[0], bundle[1], bundle[2], bundle[3]));
 
+            // Требование 1.6.0: 10000x должно быть РЕАЛЬНО в ~100 раз мощнее 100x,
+            // а не «на 30 %». Считаем мощность залпа: стрел × площадь × сила.
+            double ratio = 0.0;
+            boolean hundredfold = false;
+            try {
+                Class<?> arrowBundle2 = Class.forName("com.solyanka.multipliers.ArrowBundle");
+                java.lang.reflect.Method volley = arrowBundle2.getMethod("volleyPower", double.class);
+                double power100 = (Double) volley.invoke(null, 100.0);
+                double power10000 = (Double) volley.invoke(null, 10000.0);
+                ratio = power100 > 0 ? power10000 / power100 : 0.0;
+                hundredfold = ratio >= 100.0;
+            } catch (Throwable t) {
+                hundredfold = false;
+            }
+            (hundredfold ? ok : fail).add(hundredfold
+                    ? String.format("сила: 10000x мощнее 100x в %.0f раз — как требуется (~100)", ratio)
+                    : String.format("сила: 10000x мощнее 100x только в %.0f раз — нужно ~100", ratio));
+
+            int p12 = 0;
+            int p100 = 0;
+            int p10000 = 0;
+            int s05 = 0;
+            int s001 = 0;
+            boolean literal = false;
+            try {
+                Class<?> place = Class.forName("com.solyanka.mechanics.PlaceMechanic");
+                java.lang.reflect.Method placeCount = place.getMethod("placeCount", double.class, int.class);
+                java.lang.reflect.Method stealCount = place.getMethod("stealCount", double.class);
+                p12 = ((Number) placeCount.invoke(null, 12.0, 12000)).intValue();
+                p100 = ((Number) placeCount.invoke(null, 100.0, 12000)).intValue();
+                p10000 = ((Number) placeCount.invoke(null, 10000.0, 12000)).intValue();
+                s05 = ((Number) stealCount.invoke(null, 0.5)).intValue();
+                s001 = ((Number) stealCount.invoke(null, 0.001)).intValue();
+                literal = p12 == 12 && p100 == 100 && p10000 == 10000 && s05 == 2 && s001 == 1000;
+            } catch (Throwable t) {
+                literal = false;
+            }
+            (literal ? ok : fail).add(literal
+                    ? String.format("блоки: сколько x — столько блоков (12x → %d, 100x → %d, 10000x → %d), "
+                            + "провал забирает %d и %d", p12, p100, p10000, s05, s001)
+                    : String.format("блоки: постановка не равна множителю (%d/%d/%d, отбор %d/%d)",
+                            p12, p100, p10000, s05, s001));
+
             int[] sphere = new int[scalingLadder.length];
             boolean sphereGrows = true;
             try {
