@@ -380,7 +380,7 @@ public final class SelfTest {
         int[] fallHeight = new int[scalingLadder.length];
         boolean fallGrows = true;
         try {
-            Class<?> fall = Class.forName("com.solyanka.multipliers.mechanics.FallMechanic");
+            Class<?> fall = Class.forName("com.solyanka.mechanics.FallMechanic");
             java.lang.reflect.Method launch = fall.getMethod("launchHeight", double.class, double.class);
             for (int i = 0; i < scalingLadder.length; i++) {
                 fallHeight[i] = ((Number) launch.invoke(null, scalingLadder[i], 120.0)).intValue();
@@ -424,7 +424,7 @@ public final class SelfTest {
         int[] sphere = new int[scalingLadder.length];
         boolean sphereGrows = true;
         try {
-            Class<?> mining = Class.forName("com.solyanka.multipliers.mechanics.MiningMechanic");
+            Class<?> mining = Class.forName("com.solyanka.mechanics.MiningMechanic");
             java.lang.reflect.Method radius = mining.getMethod("sphereRadius", double.class);
             for (int i = 0; i < scalingLadder.length; i++) {
                 sphere[i] = ((Number) radius.invoke(null, scalingLadder[i])).intValue();
