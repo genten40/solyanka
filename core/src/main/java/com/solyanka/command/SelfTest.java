@@ -466,6 +466,98 @@ public final class SelfTest {
                     : String.format("блоки: постановка не равна множителю (%d/%d/%d, отбор %d/%d)",
                             p12, p100, p10000, s05, s001));
 
+            // 1.7.0: закон «ровно множитель» по количеству.
+            int q100 = 0;
+            int q10000 = 0;
+            boolean quantityLaw = false;
+            try {
+                Class<?> mining = Class.forName("com.solyanka.mechanics.MiningMechanic");
+                java.lang.reflect.Method mineCount = mining.getMethod("mineCount", double.class, int.class);
+                q100 = ((Number) mineCount.invoke(null, 100.0, 16384)).intValue();
+                q10000 = ((Number) mineCount.invoke(null, 10000.0, 16384)).intValue();
+                quantityLaw = q100 == 100 && q10000 == 10000;
+            } catch (Throwable t) {
+                quantityLaw = false;
+            }
+            (quantityLaw ? ok : fail).add(quantityLaw
+                    ? String.format("закон: копка = ровно множитель (100x → %d блоков, 10000x → %d)", q100, q10000)
+                    : String.format("закон: копка не равна множителю (%d / %d)", q100, q10000));
+
+            // Скорость: ровно множитель, без полов и потолков (кроме технических).
+            double v10k = 0.0;
+            double v03 = 0.0;
+            boolean speedLaw = false;
+            try {
+                Class<?> movement = Class.forName("com.solyanka.mechanics.MovementMechanic");
+                java.lang.reflect.Method speedFactor = movement.getMethod("speedFactor", double.class);
+                v10k = (Double) speedFactor.invoke(null, 10000.0);
+                v03 = (Double) speedFactor.invoke(null, 0.001);
+                speedLaw = Math.abs(v10k - 10000.0) < 1e-6 && Math.abs(v03 - 0.001) < 1e-9;
+            } catch (Throwable t) {
+                speedLaw = false;
+            }
+            (speedLaw ? ok : fail).add(speedLaw
+                    ? String.format("скорость: ровно множитель (10000x → ×%.0f, 0.001x → ×%s) и держится до смены",
+                            v10k, "0.001")
+                    : String.format("скорость: не равна множителю (%.3f / %.5f)", v10k, v03));
+
+            // Сердца: настоящие, +m сердец (2m HP), без потолка.
+            double h100 = 0.0;
+            double h10k = 0.0;
+            boolean heartsLaw = false;
+            try {
+                Class<?> incoming = Class.forName("com.solyanka.mechanics.IncomingDamageMechanic");
+                java.lang.reflect.Method hearts = incoming.getDeclaredMethod("heartsBonus", double.class);
+                hearts.setAccessible(true);
+                h100 = (Double) hearts.invoke(null, 100.0);
+                h10k = (Double) hearts.invoke(null, 10000.0);
+                heartsLaw = Math.abs(h100 - 200.0) < 1e-6 && Math.abs(h10k - 20000.0) < 1e-6;
+            } catch (Throwable t) {
+                heartsLaw = false;
+            }
+            (heartsLaw ? ok : fail).add(heartsLaw
+                    ? String.format("сердца: +m настоящих сердец (100x → %.0f HP, 10000x → %.0f HP)", h100, h10k)
+                    : String.format("сердца: не по закону (%.1f / %.1f HP)", h100, h10k));
+
+            // Падение: регенерация с 1.5x, уровень растёт до V.
+            StringBuilder chain = new StringBuilder();
+            boolean regenOk = false;
+            try {
+                Class<?> fall2 = Class.forName("com.solyanka.mechanics.FallMechanic");
+                java.lang.reflect.Method regen = fall2.getMethod("regenAmplifier", double.class);
+                int r11 = ((Number) regen.invoke(null, 1.1)).intValue();
+                int r15 = ((Number) regen.invoke(null, 1.5)).intValue();
+                int r100 = ((Number) regen.invoke(null, 100.0)).intValue();
+                int r10k = ((Number) regen.invoke(null, 10000.0)).intValue();
+                regenOk = r11 == -1 && r15 == 0 && r100 == 2 && r10k == 4;
+                chain.append(String.format("1.1x → %s, 1.5x → %d, 100x → %d, 10000x → %d",
+                        r11 == -1 ? "нет" : String.valueOf(r11 + 1), r15 + 1, r100 + 1, r10k + 1));
+            } catch (Throwable t) {
+                regenOk = false;
+            }
+            (regenOk ? ok : fail).add(regenOk
+                    ? "падение: Регенерация " + chain
+                    : "падение: регенерация не по лестнице (" + chain + ")");
+
+            // Стрелы: объём взрыва ровно в m раз, урон взрыва ровно в m раз.
+            boolean blastLaw = false;
+            String blastText = "";
+            try {
+                Class<?> arrowBundle3 = Class.forName("com.solyanka.multipliers.ArrowBundle");
+                java.lang.reflect.Method radius3 = arrowBundle3.getMethod("explosionRadius", double.class);
+                java.lang.reflect.Method power3 = arrowBundle3.getMethod("explosionPower", double.class);
+                double r10k = (Double) radius3.invoke(null, 10000.0);
+                double p10k = (Double) power3.invoke(null, 10000.0);
+                blastLaw = Math.abs(p10k / 8.0 - 10000.0) < 1.0 && r10k > 40.0;
+                blastText = String.format("радиус %.0f, урон взрыва %.0f (×%s базового)",
+                        r10k, p10k, "10000");
+            } catch (Throwable t) {
+                blastLaw = false;
+            }
+            (blastLaw ? ok : fail).add(blastLaw
+                    ? "стрелы: взрыв по закону — " + blastText
+                    : "стрелы: взрыв не по закону (" + blastText + ")");
+
             int[] sphere = new int[scalingLadder.length];
             boolean sphereGrows = true;
             try {

@@ -36,6 +36,34 @@ public final class FallMechanic extends AbstractMechanic implements FallDamageLi
         return Math.min(height, Math.max(1.0, maxBlocks));
     }
 
+    /**
+     * Уровень Регенерации за удачное падение (1.7.0).
+     *
+     * <p>Порог {@code mechanics.C04_regenFrom} (по умолчанию 1.5×): на 1.1×
+     * падение — это ещё «просто не убило», лечить там нечего. Дальше уровень
+     * растёт по ступеням множителя: 1.5× — I, 10× — II, 100× — III,
+     * 1000× — IV, 10000× — V. Возвращает -1, если регенерация не положена.
+     */
+    public static int regenAmplifier(double m) {
+        double from = com.solyanka.config.ConfigManager.get().getDouble("mechanics.C04_regenFrom");
+        if (m < Math.max(1.01, from)) {
+            return -1;
+        }
+        if (m >= 10000.0) {
+            return 4;
+        }
+        if (m >= 1000.0) {
+            return 3;
+        }
+        if (m >= 100.0) {
+            return 2;
+        }
+        if (m >= 10.0) {
+            return 1;
+        }
+        return 0;
+    }
+
     /** Вертикальная скорость подброса под нужную высоту (g ≈ 0.08 блок/тик²). */
     public static double launchVelocity(double heightBlocks) {
         return Math.min(4.0, 0.4 * Math.sqrt(Math.max(0.0, heightBlocks)));
@@ -58,6 +86,13 @@ public final class FallMechanic extends AbstractMechanic implements FallDamageLi
         int duration = (int) Math.min(1200, 60 + height * 8);
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, duration, 0,
                 false, true, true));
+        // Удача при падении ещё и лечит: уровень зависит от множителя.
+        int amplifier = regenAmplifier(m);
+        if (amplifier >= 0) {
+            int regenTicks = 100 + 80 * amplifier;
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, regenTicks,
+                    amplifier, false, true, true));
+        }
         // Отскок должен быть ВИДЕН и СЛЫШЕН: раньше на 1.5× и на 173× экран
         // показывал одно и то же «ничего».
         com.solyanka.core.Mishap.particles(player,

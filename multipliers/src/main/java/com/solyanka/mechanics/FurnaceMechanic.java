@@ -69,7 +69,7 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
             }
             return;
         }
-        int factor = (int) Math.min(Math.max(2, Math.round(Math.log(m) / Math.log(2.0)) + 1), 16);
+        int factor = (int) Math.min(Math.max(1, Math.round(m)), Math.max(1, cfgInt("mechanics.C15_maxFactor")));
         FurnaceAccelerator.boost(world, pos, factor, ticks);
     }
 }

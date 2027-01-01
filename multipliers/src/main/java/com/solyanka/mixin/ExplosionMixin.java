@@ -58,8 +58,9 @@ public abstract class ExplosionMixin {
             return;
         }
         int configuredMax = com.solyanka.config.ConfigManager.get().getInt("mechanics.C19_maxRadius");
-        float maxRadius = configuredMax > 0 ? Math.min(configuredMax, 32) : 32.0f;
-        // multiplier < 1 — неудачный бросок: взрыв слабее обычного.
-        this.power = (float) Math.max(0.05, Math.min(this.power * multiplier, maxRadius));
+        float maxPower = configuredMax > 0 ? configuredMax : 1024.0f;
+        // Закон 1.7.0: объём взрыва растёт ровно в m раз, а сила взрыва — это
+        // линейный размер, то есть ∛m. multiplier < 1 — провал: взрыв слабее.
+        this.power = (float) Math.max(0.05, Math.min(this.power * Math.cbrt(multiplier), maxPower));
     }
 }

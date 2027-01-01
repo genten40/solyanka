@@ -29,7 +29,7 @@ public final class ShieldMechanic extends AbstractMechanic implements ShieldList
         double factor;
         if (m > 1.0) {
             // Удача: щит держит удар и почти не изнашивается.
-            factor = Math.max(1.0 / m, 0.05);
+            factor = 1.0 / m;
         } else {
             if (!penaltiesOn()) {
                 return blockedDamage;

@@ -23,7 +23,7 @@ import com.solyanka.core.Mishap;
  */
 public final class TamingMechanic extends AbstractMechanic implements EntityUseListener {
 
-    private static final int MAX_EXTRA_ATTEMPTS = 3;
+    private static final int MAX_EXTRA_ATTEMPTS = 255;
 
     public TamingMechanic() {
         super("C-32", "C32_taming");
@@ -59,7 +59,7 @@ public final class TamingMechanic extends AbstractMechanic implements EntityUseL
         if (m == 1.0) {
             return ActionResult.PASS;
         }
-        int attempts = (int) Math.min(Math.max(0, Math.floor(Math.log(m) / Math.log(2.0))), MAX_EXTRA_ATTEMPTS);
+        int attempts = (int) Math.min(Math.max(0, Math.round(m) - 1), MAX_EXTRA_ATTEMPTS);
         if (attempts <= 0) {
             return ActionResult.PASS;
         }

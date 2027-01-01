@@ -100,7 +100,7 @@ public final class ConfigManager {
     }
 
     /** Текущая версия схемы конфига (см. {@link #migrate}). */
-    private static final int SCHEMA_VERSION = 3;
+    private static final int SCHEMA_VERSION = 4;
 
     /**
      * Обновление конфига со старой схемы.
@@ -127,6 +127,23 @@ public final class ConfigManager {
         changed |= upgradeIntChain(c, "mechanics.C30_maxRadius", new int[]{32, 48}, 64);
         changed |= upgradeIntChain(c, "mechanics.C04_maxLaunch", new int[]{64}, 120);
         changed |= upgradeIntChain(c, "performance.maxQueueBlocks", new int[]{4096, 8192}, 16384);
+        changed |= upgradeIntChain(c, "mechanics.C28_cooldownTicks", new int[]{300}, 1200);
+        changed |= upgradeIntChain(c, "mechanics.C03_damageCap", new int[]{1024}, 1000000000);
+        changed |= upgradeIntChain(c, "mechanics.C02_dropCap", new int[]{1024}, 16384);
+        changed |= upgradeIntChain(c, "mechanics.C07_xpCap", new int[]{10000}, 1000000);
+        changed |= upgradeDoubleChain(c, "mechanics.C18_explosionRadiusMax",
+                new double[]{8.0, 18.0, 26.0}, 64.0);
+        changed |= upgradeDoubleChain(c, "mechanics.C18_explosionPowerMax",
+                new double[]{12.0, 22.0, 30.0}, 10000000.0);
+        changed |= upgradeDoubleChain(c, "mechanics.C18_maxDamage", new double[]{1000000.0}, 1000000000.0);
+        changed |= upgradeIntChain(c, "mechanics.C09_maxRadius", new int[]{16}, 64);
+        changed |= upgradeIntChain(c, "mechanics.C09_maxBlocks", new int[]{256}, 4096);
+        changed |= upgradeIntChain(c, "mechanics.C10_maxBabies", new int[]{8}, 64);
+        changed |= upgradeDoubleChain(c, "mechanics.C14_cap", new double[]{1024.0}, 4096.0);
+        changed |= upgradeIntChain(c, "mechanics.C22_cap", new int[]{1024}, 4096);
+        changed |= upgradeIntChain(c, "mechanics.C21_healCap", new int[]{1024}, 1000000);
+        changed |= upgradeIntChain(c, "mechanics.C17_foodCap", new int[]{1024}, 100000);
+        changed |= upgradeIntChain(c, "mechanics.C19_maxRadius", new int[]{32}, 1024);
         if (c.has("config.version")) {
             if (c.getInt("config.version") != SCHEMA_VERSION) {
                 c.setRaw("config.version", SCHEMA_VERSION);

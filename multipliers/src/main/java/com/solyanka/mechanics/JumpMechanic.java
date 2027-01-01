@@ -47,7 +47,7 @@ public final class JumpMechanic extends AbstractMechanic implements PlayerTickLi
             return;
         }
         if (m > 1.0) {
-            double factor = Math.sqrt(Math.min(m, 16.0));
+            double factor = Math.min(Math.sqrt(m), 100.0);
             player.setVelocity(velocity.x, Math.min(velocity.y * factor, MAX_JUMP_VELOCITY), velocity.z);
             player.velocityModified = true;
             // Slow Falling больше не накладывается: он ломал управление прыжком

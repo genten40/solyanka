@@ -188,6 +188,13 @@ public final class PlayerState {
                 modifiers.remove();
             }
         }
+        // Сердца (C-34) — это прибавка к МАКСИМУМУ здоровья. Когда она истекает,
+        // текущее здоровье может оказаться выше нового максимума — подрезаем,
+        // иначе игрок останется «сверхживым» без причины.
+        float maxHealth = player.getMaxHealth();
+        if (player.getHealth() > maxHealth) {
+            player.setHealth(maxHealth);
+        }
         Iterator<Map.Entry<String, Timed>> iterator = data.values.entrySet().iterator();
         while (iterator.hasNext()) {
             if (iterator.next().getValue().expiresAtTick <= current) {

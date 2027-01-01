@@ -37,6 +37,6 @@ public final class ShearingMechanic extends AbstractMechanic implements DropList
                 }
             }
         }
-        return Math.min(m, 1024.0);
+        return Math.min(m, com.solyanka.core.LootScale.MAX_ITEMS);
     }
 }

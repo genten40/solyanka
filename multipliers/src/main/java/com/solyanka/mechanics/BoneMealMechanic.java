@@ -57,8 +57,7 @@ public final class BoneMealMechanic extends AbstractMechanic implements BlockUse
         }
         int maxRadius = Math.min(64, Math.max(1, cfgInt("mechanics.C30_maxRadius")));
         // 10× → 6, 100× → 14, 1000× → 26, 10000× → 40 (потолок из конфига).
-        int radius = Math.min(maxRadius,
-                com.solyanka.core.Power.curveInt(m, 6, 14, 26, 40, 1));
+        int radius = (int) Math.min(maxRadius, Math.max(1, Math.sqrt(m)));
         int maxBlocks = Math.max(1, cfgInt("mechanics.C09_maxBlocks"));
         if (radius <= 1) {
             return ActionResult.PASS;

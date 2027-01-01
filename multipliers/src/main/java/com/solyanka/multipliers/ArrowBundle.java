@@ -214,19 +214,27 @@ public final class ArrowBundle {
     }
 
     /** Взорвать стрелу. Радиус растёт с множителем: 1000× и 10000× заметно отличаются. */
+    /** Базовый радиус взрыва при 1× — как у ТНТ (4 блока диаметра). */
+    private static final double BASE_EXPLOSION_RADIUS = 2.0;
+    /** Базовый урон взрыва при 1×. */
+    private static final double BASE_EXPLOSION_DAMAGE = 8.0;
+
     /**
-     * Радиус взрыва одной стрелы: 10× → 3.5, 100× → 7.3 (прежний максимум),
-     * 1000× → 13, 10000× → 20. Потолок — {@code mechanics.C18_explosionRadiusMax}.
+     * Радиус взрыва: объём растёт ровно в m раз, значит радиус — в ∛m.
+     *
+     * <p>1× → 2, 10× → 4.3, 100× → 9.3, 1000× → 20, 10000× → 43 блока.
+     * Это и есть «в 10 000 раз сильнее»: во столько же раз больше объём,
+     * в котором всё умирает. Потолок — {@code mechanics.C18_explosionRadiusMax}.
      */
     public static double explosionRadius(double m) {
         double maxRadius = ConfigManager.get().getDouble("mechanics.C18_explosionRadiusMax");
-        return Math.min(maxRadius, com.solyanka.core.Power.curve(m, 3.5, 7.3, 13.0, 20.0));
+        return Math.min(maxRadius, BASE_EXPLOSION_RADIUS * Math.cbrt(Math.max(1.0, m)));
     }
 
-    /** Сила взрыва одной стрелы: 3.5 / 8 / 15 / 25 (потолок {@code mechanics.C18_explosionPowerMax}). */
+    /** Урон взрыва одной стрелы: ровно в m раз больше базового (1.7.0, было 3.5…25 без связи с m). */
     public static double explosionPower(double m) {
         double powerMax = ConfigManager.get().getDouble("mechanics.C18_explosionPowerMax");
-        return Math.max(0.5, Math.min(powerMax, com.solyanka.core.Power.curve(m, 3.5, 8.0, 15.0, 25.0)));
+        return Math.min(powerMax, BASE_EXPLOSION_DAMAGE * Math.max(1.0, m));
     }
 
     /**
@@ -268,7 +276,9 @@ public final class ArrowBundle {
         boolean breakBlocks = ConfigManager.get().getBool("mechanics.C18_explosiveBreakBlocks");
         if (breakBlocks) {
             // Разрушать блоки взрывом — осознанный выбор игрока, тогда ведём себя как ТНТ.
-            world.createExplosion(arrow, x, y, z, power, World.ExplosionSourceType.TNT);
+            // Разрушение мира силой 80 000 сотрёт сервер — для блоков ограничиваем
+            // силу, для сущностей она остаётся пропорциональной множителю.
+            world.createExplosion(arrow, x, y, z, Math.min(32.0f, power), World.ExplosionSourceType.TNT);
             return;
         }
         // Обычный режим: бьём только мобов, блоки целы, стрелок не страдает.
@@ -307,6 +317,7 @@ public final class ArrowBundle {
                 continue;
             }
             float falloff = (float) Math.max(0.15, 1.0 - distance / radius);
+            // power уже умножен на m, поэтому урон взрыва тоже растёт ровно в m раз.
             living.damage(source, Math.max(1.0f, power * 4.0f * falloff));
             if (!living.isAlive()) {
                 continue;
@@ -315,7 +326,9 @@ public final class ArrowBundle {
             if (push.lengthSquared() < 1.0E-6) {
                 push = new Vec3d(0.0, 1.0, 0.0);
             }
-            push = push.normalize().multiply(0.35 * power * falloff);
+            // Отталкивание — параметр взрыва, но физика не терпит скорости
+            // в десятки блоков за тик: ограничиваем только толчок, не урон.
+            push = push.normalize().multiply(Math.min(2.0, 0.35 * power * falloff));
             living.addVelocity(push.x, push.y + 0.25, push.z);
             living.velocityModified = true;
         }

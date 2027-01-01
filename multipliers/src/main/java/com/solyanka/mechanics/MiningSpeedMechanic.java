@@ -32,7 +32,7 @@ public final class MiningSpeedMechanic extends AbstractMechanic implements Minin
         }
         int ticks = Math.max(20, cfgInt("mechanics.C12_boostTicks"));
         if (m > 1.0) {
-            int amplifier = (int) Math.min(Math.max(0, Math.floor(Math.log10(m) * 2.0)), 5);
+            int amplifier = (int) Math.min(Math.max(0, Math.floor(m) - 1), 255);
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, ticks, amplifier,
                     false, false, true));
         } else if (ConfigManager.get().getBool("mechanics.C12_mining_speed")) {

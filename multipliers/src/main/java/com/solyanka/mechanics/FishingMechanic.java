@@ -34,6 +34,6 @@ public final class FishingMechanic extends AbstractMechanic implements DropListe
                 Mishap.stumble(player, 0.2 + 0.06 * Karma.severity(m));
             }
         }
-        return Math.min(m, 1024.0);
+        return Math.min(m, com.solyanka.core.LootScale.MAX_ITEMS);
     }
 }

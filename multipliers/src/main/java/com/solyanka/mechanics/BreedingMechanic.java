@@ -43,6 +43,6 @@ public final class BreedingMechanic extends AbstractMechanic {
         if (m == 1.0) {
             return 0;
         }
-        return (int) Math.max(0, Math.min(Math.floor(m), Math.max(1, maxBabies)) - 1);
+        return (int) Math.max(0, Math.min(Math.round(m), Math.max(1, maxBabies)) - 1);
     }
 }

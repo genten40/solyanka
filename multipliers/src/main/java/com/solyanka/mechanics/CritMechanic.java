@@ -47,10 +47,10 @@ public final class CritMechanic extends AbstractMechanic implements AttackListen
         if (player.getRandom().nextDouble() >= chance) {
             return damage;
         }
-        double strength = 1.5 + Math.log10(Math.max(m, 1.0)) * 0.8;
+        double strength = Math.max(1.0, m);
         if (m >= 100.0) {
             strength += 1.5;
         }
-        return (float) (damage * Math.min(strength, 4.0));
+        return (float) (damage * strength);
     }
 }

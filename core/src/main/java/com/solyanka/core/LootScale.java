@@ -25,7 +25,7 @@ import java.util.List;
 public final class LootScale {
 
     /** Максимальное количество предметов на один исходный стак. */
-    public static final int MAX_ITEMS = 1024;
+    public static final int MAX_ITEMS = 16384;
 
     private static final ThreadLocal<double[]> STACK = ThreadLocal.withInitial(() -> new double[]{1.0d});
 

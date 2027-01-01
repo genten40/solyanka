@@ -73,7 +73,7 @@ public final class BucketMechanic extends AbstractMechanic implements BlockUseLi
             return ActionResult.PASS;
         }
         int max = Math.max(1, cfgInt("mechanics.C31_maxSources"));
-        int count = (int) Math.min(Math.max(1, Math.round(Math.log10(Math.max(m, 1.0)) * 6.0)) + 1, max);
+        int count = (int) Math.min(Math.max(1, Math.round(m)), max);
         if (count <= 1) {
             return ActionResult.PASS;
         }

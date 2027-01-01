@@ -21,7 +21,7 @@ public final class ExplosionMechanic extends AbstractMechanic implements Explosi
 
     @Override
     public float modifyExplosionPower(ServerPlayerEntity player, double m) {
-        int cap = Math.min(32, Math.max(1, cfgInt("mechanics.C19_maxRadius")));
+        int cap = Math.max(1, cfgInt("mechanics.C19_maxRadius"));
         if (m > 1.0) {
             return (float) Math.min(m, cap);
         }

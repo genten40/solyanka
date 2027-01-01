@@ -34,6 +34,6 @@ public final class MobLootMechanic extends AbstractMechanic implements DropListe
                 Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 100, 0);
             }
         }
-        return Math.min(m, 1024.0);
+        return Math.min(m, com.solyanka.core.LootScale.MAX_ITEMS);
     }
 }

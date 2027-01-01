@@ -41,7 +41,7 @@ public final class PotionMechanic extends AbstractMechanic implements EffectList
         int maxAmplifier = Math.max(0, cfgInt("mechanics.C11_maxAmplifier"));
         int bonus = 0;
         if (m > 1.0) {
-            bonus = (int) Math.min(Math.floor(Math.log10(m)), maxAmplifier);
+            bonus = (int) Math.min(Math.max(0, Math.floor(m) - 1), maxAmplifier);
         }
         int amplifier = Math.min(effect.getAmplifier() + bonus, maxAmplifier);
         return new StatusEffectInstance(effect.getEffectType(), (int) Math.min(duration, Integer.MAX_VALUE),

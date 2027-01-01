@@ -70,14 +70,8 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
         int limit = Math.min(Math.min(maxBlocks, queueCap), 4096);
 
         Direction direction = facing(player);
-        List<BlockPos> targets;
-        int sphereThreshold = Math.max(2, cfgInt("mechanics.C01_sphereThreshold"));
-        if (m >= sphereThreshold) {
-            targets = BlockOps.sphere(pos, sphereRadius(m));
-        } else {
-            int steps = (int) Math.min(Math.max(1, Math.round(m) / 9 + 1), limit / 9 + 1);
-            targets = BlockOps.tunnel3x3(pos.offset(direction), direction, steps);
-        }
+        int want = mineCount(m, limit);
+        List<BlockPos> targets = shapeFor(pos, direction, want);
 
         int queued = 0;
         for (BlockPos target : targets) {
@@ -95,18 +89,51 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
     }
 
     /**
-     * Радиус сферы копки по общей кривой: 10× → 5, 100× → 10, 1000× → 13,
-     * 10000× → 16 (потолок {@code mechanics.C01_sphereRadius}). Объём растёт
-     * как куб радиуса: 524 → 4189 → 9203 → 17157 блоков.
+     * Сколько блоков выкопать за одно действие (1.7.0, закон «ровно множитель»).
      *
-     * <p>Прежний максимум был {@code 3·log10(m)} с потолком 10, то есть
-     * 10000× давал радиус 10 — теперь столько же даёт 100×, как и просил
-     * игрок, а выше радиус ещё растёт (12 и 14).
+     * <p>Обычное действие — 1 блок, значит 100× копает 100 блоков,
+     * 10000× — 10 000. Ограничение только техническое
+     * ({@code mechanics.C01_maxBlocks} и {@code performance.maxQueueBlocks}),
+     * потому что 10 000 блоков — это уже почти 200 чанков правок.
      */
-    public static int sphereRadius(double m) {
+    public static int mineCount(double m, int limit) {
+        int cap = Math.max(1, limit);
+        return (int) Math.max(1, Math.min(Math.round(m), cap));
+    }
+
+    /**
+     * Радиус сферы, в которой помещается ровно {@code volume} блоков:
+     * объём сферы 4/3πr³, значит r = ∛(3V/4π). Потолок — {@code mechanics.C01_sphereRadius}.
+     */
+    public static int volumeRadius(int volume) {
         int maxRadius = Math.max(1, com.solyanka.config.ConfigManager.get()
                 .getInt("mechanics.C01_sphereRadius"));
-        return Math.min(maxRadius, com.solyanka.core.Power.curveInt(m, 5, 10, 13, 16, 1));
+        int r = (int) Math.ceil(Math.cbrt(3.0 * Math.max(1, volume) / (4.0 * Math.PI)));
+        return Math.min(maxRadius, Math.max(1, r));
+    }
+
+    /** Радиус сферы для множителя (для selftest и документов). */
+    public static int sphereRadius(double m) {
+        int maxBlocks = Math.max(1, com.solyanka.config.ConfigManager.get()
+                .getInt("mechanics.C01_maxBlocks"));
+        return volumeRadius(mineCount(m, maxBlocks));
+    }
+
+    /**
+     * Форма копки: до 27 блоков — тоннель 3×3 по взгляду (это читается как
+     * «копнул глубже»), дальше — сфера нужного объёма, обрезанная до точного
+     * количества, чтобы «сколько X — столько блоков» выполнялось буквально.
+     */
+    private static List<BlockPos> shapeFor(BlockPos pos, Direction direction, int want) {
+        if (want <= 27) {
+            int steps = Math.max(1, (want + 8) / 9);
+            return BlockOps.tunnel3x3(pos.offset(direction), direction, steps);
+        }
+        List<BlockPos> sphere = BlockOps.sphere(pos, volumeRadius(want));
+        if (sphere.size() <= want) {
+            return sphere;
+        }
+        return new java.util.ArrayList<>(sphere.subList(0, want));
     }
 
     /** Направление взгляда игрока, приведённое к оси. */
