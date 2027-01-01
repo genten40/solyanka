@@ -23,9 +23,15 @@ public final class CritMechanic extends AbstractMechanic implements AttackListen
     @Override
     public float modifyAttackDamage(ServerPlayerEntity player, LivingEntity target, float damage, double m) {
         if (m < 1.0) {
-            // СВОЙ провал крита: замах сорвался — удар слабее, оружие тупится.
+            // СВОЙ провал крита по ступеням: замах сорвался — удар слабее;
+            // ощутимый провал ещё и тупит оружие, тяжёлый — рука немеет.
             if (damage > 0.0f) {
-                Mishap.wearMainHand(player, m, 1.0);
+                if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                    Mishap.wearMainHand(player, m, 1.0);
+                }
+                if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                    Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 100, 0);
+                }
                 return damage * 0.85f;
             }
             return damage;

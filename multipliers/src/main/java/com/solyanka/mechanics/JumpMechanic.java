@@ -55,8 +55,11 @@ public final class JumpMechanic extends AbstractMechanic implements PlayerTickLi
         } else {
             player.setVelocity(velocity.x, velocity.y * Math.max(m, 0.15), velocity.z);
             player.velocityModified = true;
-            // СВОЙ провал прыжка: приземлился на подвернутую ногу.
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 60, 0);
+            // СВОЙ провал прыжка: прыжок ниже всегда, а хромота — со средней
+            // ступени (мелкий провал не должен превращать игру в ходьбу).
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 60, 0);
+            }
         }
     }
 }

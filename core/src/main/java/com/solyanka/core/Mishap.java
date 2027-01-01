@@ -38,6 +38,95 @@ import java.util.List;
  */
 public final class Mishap {
 
+    /**
+     * Ступень провала — единый закон для всех механик.
+     *
+     * <p>Глубина провала измеряется порядками: {@code severity = −log10(m)}.
+     * Ступени:
+     * <ul>
+     *   <li>{@link #SOFT} — 0.5…1: действие не удалось, потеря мелкая
+     *       (единицы прочности, 1–2 HP, короткий эффект);</li>
+     *   <li>{@link #MEDIUM} — 0.2…0.5: ощутимая потеря (предмет, 3–5 HP,
+     *       эффект на 10–20 с, потеря полёта);</li>
+     *   <li>{@link #HARD} — 0.01…0.2: серьёзный вред (10–20 HP, яд, слепота,
+     *       поломка инструмента);</li>
+     *   <li>{@link #CATASTROPHE} — 0.01 и ниже: разрушительно (20–40 HP —
+     *       смерть без брони, инструмент в хлам, тьма).</li>
+     * </ul>
+     *
+     * <p>Правило: <b>чем глубже ступень, тем больше позволено</b>. Механика
+     * обязана спрашивать {@link #atLeast(double, Tier)}, а не сравнивать
+     * числа сама — тогда «яд при 0.9» и «слепота при 0.95» невозможны.
+     */
+    public enum Tier {
+        NONE,
+        SOFT,
+        MEDIUM,
+        HARD,
+        CATASTROPHE
+    }
+
+    /** Ступень провала для множителя. */
+    public static Tier tier(double m) {
+        if (m >= 1.0) {
+            return Tier.NONE;
+        }
+        if (m >= 0.5) {
+            return Tier.SOFT;
+        }
+        if (m >= 0.2) {
+            return Tier.MEDIUM;
+        }
+        if (m > 0.01) {
+            return Tier.HARD;
+        }
+        return Tier.CATASTROPHE;
+    }
+
+    /** Достиг ли провал указанной ступени. */
+    public static boolean atLeast(double m, Tier wanted) {
+        return tier(m).ordinal() >= wanted.ordinal();
+    }
+
+    /**
+     * Защита от «двойного наказания»: одна и та же категория вреда
+     * (износ, опыт, урон, эффект, предмет) применяется не чаще раза в тик.
+     *
+     * <p>Зачем: добыча с множителем дропа вызывала {@code scaleDrop} на каждый
+     * предмет — 64 вызова за тик, и кирка сгорала мгновенно. Теперь на тик
+     * приходится по одному наказанию каждой категории, а разные категории
+     * (износ + слепота) по-прежнему работают вместе.
+     */
+    private static final java.util.Map<java.util.UUID, long[]> GATE_TICK = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, java.util.Set<String>> GATE_USED = new java.util.HashMap<>();
+
+    private static boolean gate(ServerPlayerEntity player, String category) {
+        long tick = player.getWorld().getTime();
+        java.util.UUID uuid = player.getUuid();
+        long[] last = GATE_TICK.get(uuid);
+        if (last == null || last[0] != tick) {
+            GATE_TICK.put(uuid, new long[]{tick});
+            GATE_USED.put(uuid, new java.util.HashSet<>());
+        }
+        java.util.Set<String> used = GATE_USED.computeIfAbsent(uuid, key -> new java.util.HashSet<>());
+        if (!used.add(category)) {
+            return false;
+        }
+        if (GATE_TICK.size() > 512) {
+            GATE_TICK.clear();
+            GATE_USED.clear();
+        }
+        return true;
+    }
+
+    /** Забыть состояние защиты (выход игрока). */
+    public static void forget(java.util.UUID uuid) {
+        if (uuid != null) {
+            GATE_TICK.remove(uuid);
+            GATE_USED.remove(uuid);
+        }
+    }
+
     private Mishap() {
     }
 
@@ -59,6 +148,9 @@ public final class Mishap {
     /** Урон от конкретного источника (падение, взрыв, укус, утопление…). */
     public static float damage(ServerPlayerEntity player, double m, double base, DamageSource source) {
         if (!on() || !vulnerable(player) || source == null) {
+            return 0.0f;
+        }
+        if (!gate(player, "damage")) {
             return 0.0f;
         }
         float amount = Karma.damage(m, base);
@@ -87,7 +179,7 @@ public final class Mishap {
 
     /** Огонь на N секунд (2 → 8 в зависимости от глубины провала). */
     public static void setOnFire(ServerPlayerEntity player, double m) {
-        if (!on() || !vulnerable(player)) {
+        if (!on() || !vulnerable(player) || !gate(player, "fire")) {
             return;
         }
         int seconds = (int) Math.min(8, 2 + Math.round(Karma.severity(m) * 2.0));
@@ -103,7 +195,7 @@ public final class Mishap {
      * съедает неудача. Предмет может сломаться — это нормальный исход.
      */
     public static void wearMainHand(ServerPlayerEntity player, double m, double base) {
-        if (!on() || !vulnerable(player)) {
+        if (!on() || !vulnerable(player) || !gate(player, "wear:mainhand")) {
             return;
         }
         wearStack(player, player.getMainHandStack(), m, base);
@@ -111,7 +203,7 @@ public final class Mishap {
 
     /** Износ предмета в конкретном слоте (элитра — CHEST). */
     public static void wear(ServerPlayerEntity player, EquipmentSlot slot, double m, double base) {
-        if (!on() || !vulnerable(player)) {
+        if (!on() || !vulnerable(player) || !gate(player, "wear:" + slot.getName())) {
             return;
         }
         wearStack(player, player.getEquippedStack(slot), m, base);
@@ -139,6 +231,32 @@ public final class Mishap {
         sound(player, SoundEvents.ENTITY_ITEM_BREAK, 0.35f, 1.6f);
     }
 
+    /** Инструмент в руке разлетается в хлам (катастрофа у копания). */
+    public static void breakMainHand(ServerPlayerEntity player) {
+        if (!on() || !vulnerable(player) || !gate(player, "break")) {
+            return;
+        }
+        ItemStack stack = player.getMainHandStack();
+        if (stack == null || stack.isEmpty() || !stack.isDamageable()) {
+            return;
+        }
+        if (!player.getAbilities().creativeMode) {
+            stack.decrement(1);
+        }
+        player.getInventory().markDirty();
+        sound(player, SoundEvents.ENTITY_ITEM_BREAK, 1.0f, 0.8f);
+    }
+
+    /** Выбить воздух из лёгких: доля зависит от глубины провала. */
+    public static void stealAir(ServerPlayerEntity player, double m) {
+        if (!on() || !vulnerable(player) || !gate(player, "air")) {
+            return;
+        }
+        double severity = Karma.severity(m);
+        int loss = (int) Math.round(60 + severity * 60);
+        player.setAir(Math.max(0, player.getAir() - loss));
+    }
+
     /** Выбить предмет из рук (щит, оружие). */
     public static void disarm(ServerPlayerEntity player) {
         if (!on() || !vulnerable(player)) {
@@ -152,7 +270,8 @@ public final class Mishap {
 
     /** Потратить/испортить один предмет из инвентаря (материалы крафта, мука). */
     public static void spoilOne(ServerPlayerEntity player, ItemStack stack) {
-        if (!on() || stack == null || stack.isEmpty() || player.getAbilities().creativeMode) {
+        if (!on() || stack == null || stack.isEmpty() || player.getAbilities().creativeMode
+                || !gate(player, "item")) {
             return;
         }
         stack.decrement(1);
@@ -165,7 +284,7 @@ public final class Mishap {
 
     /** Опыт «утекает»: часть текущего уровня сгорает. */
     public static void loseExperience(ServerPlayerEntity player, double m, double base) {
-        if (!on() || !vulnerable(player)) {
+        if (!on() || !vulnerable(player) || !gate(player, "xp")) {
             return;
         }
         int points = (int) Math.min(base * (1.0 + Karma.severity(m)), player.totalExperience);
@@ -184,6 +303,11 @@ public final class Mishap {
     public static void effect(ServerPlayerEntity player, StatusEffect effect, double m,
                               int baseTicks, int amplifier) {
         if (!on() || !vulnerable(player) || effect == null) {
+            return;
+        }
+        // Гейт по конкретному эффекту: голод и тошнота в одном тике — разные
+        // наказания, а два раза один и тот же эффект — уже двойное.
+        if (!gate(player, "effect:" + effect.getTranslationKey())) {
             return;
         }
         int ticks = (int) Math.min(baseTicks * 4L, Math.round(baseTicks * (1.0 + Karma.severity(m) * 0.6)));

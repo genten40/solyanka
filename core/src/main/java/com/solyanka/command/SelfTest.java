@@ -298,6 +298,45 @@ public final class SelfTest {
             ok.add("ваши броски: пока мало данных (нужно 100+)");
         }
 
+        // 17. Ступени провала: единая лестница, а не «где как получится».
+        //     Требование: мелкий провал не должен наказывать как катастрофа.
+        com.solyanka.core.Mishap.Tier soft = com.solyanka.core.Mishap.tier(0.7);
+        com.solyanka.core.Mishap.Tier medium = com.solyanka.core.Mishap.tier(0.35);
+        com.solyanka.core.Mishap.Tier hard = com.solyanka.core.Mishap.tier(0.05);
+        com.solyanka.core.Mishap.Tier cat = com.solyanka.core.Mishap.tier(0.001);
+        boolean ladder = soft == com.solyanka.core.Mishap.Tier.SOFT
+                && medium == com.solyanka.core.Mishap.Tier.MEDIUM
+                && hard == com.solyanka.core.Mishap.Tier.HARD
+                && cat == com.solyanka.core.Mishap.Tier.CATASTROPHE
+                && com.solyanka.core.Mishap.tier(1.0) == com.solyanka.core.Mishap.Tier.NONE;
+        (ladder ? ok : fail).add(ladder
+                ? "ступени: 0.7 → мелочь, 0.35 → ощутимо, 0.05 → тяжело, 0.001 → катастрофа"
+                : String.format("ступени: сбилась лестница (%s/%s/%s/%s)", soft, medium, hard, cat));
+        boolean ordered = com.solyanka.core.Mishap.atLeast(0.05, com.solyanka.core.Mishap.Tier.MEDIUM)
+                && !com.solyanka.core.Mishap.atLeast(0.35, com.solyanka.core.Mishap.Tier.HARD)
+                && com.solyanka.core.Mishap.atLeast(0.001, com.solyanka.core.Mishap.Tier.CATASTROPHE)
+                && !com.solyanka.core.Mishap.atLeast(0.35, com.solyanka.core.Mishap.Tier.CATASTROPHE);
+        (ordered ? ok : fail).add(ordered
+                ? "ступени: проверка «не ниже N» работает (глубокий провал проходит все низкие ступени)"
+                : "ступени: проверка «не ниже N» врёт");
+
+        // 18. Отображение: разные по силе провалы должны выглядеть по-разному.
+        String shownSoft = MultiplierRoll.format(0.5);
+        String shownDeep = MultiplierRoll.format(0.001);
+        String markSoft = com.solyanka.core.ActionbarNotifier.stepMark(0.7).getString();
+        String markDeep = com.solyanka.core.ActionbarNotifier.stepMark(0.001).getString();
+        boolean readable = !shownSoft.equals(shownDeep) && !markSoft.equals(markDeep);
+        (readable ? ok : fail).add(readable
+                ? String.format("вид: x0.5 пишется как «%s» %s, x0.001 — «%s» %s",
+                        shownSoft, markSoft.trim(), shownDeep, markDeep.trim())
+                : "вид: x0.5 и x0.001 выглядят одинаково — игрок не отличит провал от катастрофы");
+
+        // 19. История бросков: игрок должен уметь посмотреть, что выпало.
+        boolean history = com.solyanka.core.RollLog.CAPACITY >= 5;
+        (history ? ok : fail).add(history
+                ? "история: /solyanka last хранит последние " + com.solyanka.core.RollLog.CAPACITY + " бросков"
+                : "история: буфер бросков слишком мал");
+
         // 7. Модули и механики.
         int loadedModules = ModuleRegistry.ids().size();
         int mechanics = 0;

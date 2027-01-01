@@ -67,13 +67,22 @@ public final class TeleportMechanic extends AbstractMechanic implements ItemUseL
         player.fallDistance = 0.0f;
         if (!lucky) {
             // Неудача: перенос «в никуда» — вверх, откуда больно падать.
-            double up = Math.min(24.0, 3.0 + 4.0 * Karma.severity(m));
+            // Высота — по ступени: мелочь подбрасывает, катастрофа уносит
+            // под облака.
+            double up = switch (Mishap.tier(m)) {
+                case SOFT -> 3.0;
+                case MEDIUM -> 8.0;
+                case HARD -> 14.0;
+                default -> 24.0;
+            };
             player.requestTeleport(destination.x, destination.y + up, destination.z);
             player.fallDistance = 0.0f;
             // СВОЙ провал переноса: точка в небе, дальше — честное падение.
             Mishap.damage(player, m, 2.0, world.getDamageSources().fall());
         }
-        if (pearl) {
+        // Перл всегда бьёт по пять единиц, но на неудаче добавлять к падению
+        // это же наказание дважды нельзя — только со ступени «тяжело».
+        if (pearl && (lucky || Mishap.atLeast(m, Mishap.Tier.HARD))) {
             player.damage(world.getDamageSources().fall(), 5.0f);
         }
         if (!player.getAbilities().creativeMode) {

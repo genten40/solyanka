@@ -36,7 +36,13 @@ public final class MiningSpeedMechanic extends AbstractMechanic implements Minin
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, ticks, amplifier,
                     false, false, true));
         } else if (ConfigManager.get().getBool("mechanics.C12_mining_speed")) {
-            int amplifier = m < 0.5 ? 1 : 0;
+            // Ступень усталости растёт вместе со ступенью провала, а не по
+            // случайному порогу 0.5.
+            int amplifier = switch (com.solyanka.core.Mishap.tier(m)) {
+                case CATASTROPHE -> 2;
+                case HARD -> 1;
+                default -> 0;
+            };
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.MINING_FATIGUE, ticks / 2, amplifier,
                     false, false, true));
             // СВОЙ провал скорости: от усталости сбивается замах —

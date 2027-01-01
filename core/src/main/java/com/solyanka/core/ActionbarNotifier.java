@@ -17,22 +17,50 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Уведомление игрока о выпавшем множителе (B2): текст в Actionbar + звук.
+ * Единственное место, где игрок видит выпавший множитель.
  *
- * Цвет и звук зависят от тира множителя (см. {@link MultiplierRoll#tierOf(double)}).
- * При m == 1.0 уведомление не показывается вообще — поведение полностью ванильное.
+ * <p>Три уровня читаемости:
+ * <ol>
+ *   <li><b>Ступень.</b> Перед названием механики стоит значок ступени провала
+ *       ({@link Mishap#tier(double)}): {@code ·} — мелочь, {@code ▲} — ощутимо,
+ *       {@code ▲▲} — тяжело, {@code ☠} — катастрофа. Иначе ×0.5 и ×0.0001
+ *       выглядят одинаково «красненько», а это разные вещи.</li>
+ *   <li><b>Что именно случилось.</b> Для каждого провала свой текст
+ *       ({@code solyanka.fail.<механика>}) — игрок понимает, за что ему это.</li>
+ *   <li><b>Ничего не теряется.</b> Если в одном тике сработало несколько
+ *       механик, строки склеиваются в одну через «|», а не затирают друг
+ *       друга троттлингом. Редкие события (миф/спектакль/проклятие/гибель)
+ *       дополнительно уходят в чат — их можно перечитать.</li>
+ * </ol>
  *
- * Канал доставки:
- *  - если клиент поддерживает {@code solyanka:multiplier} — отправляется пакет,
- *    клиент рисует сообщение сам (цветной HUD);
- *  - иначе (ванильный клиент) — штатный Actionbar через sendMessage(text, true).
+ * <p>Своего звука у провала нет при m == 1 — там поведение полностью ванильное.
  */
 public final class ActionbarNotifier {
 
-    /** Минимальный интервал между двумя сообщениями одному игроку (в тиках). */
-    private static final int MIN_INTERVAL_TICKS = 2;
+    /** Разделитель между событиями одного тика. */
+    private static final Text SEP = Text.literal("  |  ").formatted(Formatting.DARK_GRAY);
 
-    private static final Map<UUID, Long> LAST_NOTIFY_TICK = new HashMap<>();
+    private static final Map<UUID, Pending> PENDING = new HashMap<>();
+
+    /** События, накопленные в текущем тике (склеиваются перед показом). */
+    private static final class Pending {
+        private final ServerPlayerEntity player;
+        private final long tick;
+        private final MutableText text;
+        private double primary;
+        private String primaryMechanic;
+        private int count;
+
+        private Pending(ServerPlayerEntity player, long tick, MutableText text,
+                        double primary, String primaryMechanic) {
+            this.player = player;
+            this.tick = tick;
+            this.text = text;
+            this.primary = primary;
+            this.primaryMechanic = primaryMechanic;
+            this.count = 1;
+        }
+    }
 
     private ActionbarNotifier() {
     }
@@ -45,44 +73,82 @@ public final class ActionbarNotifier {
                 && !ConfigManager.get().getBool("multiplier.sounds")) {
             return;
         }
-        if (isThrottled(player)) {
+        long tick = player.getWorld().getTime();
+        MutableText line = compose(mechanicId, m);
+
+        Pending pending = PENDING.get(player.getUuid());
+        if (pending != null && pending.tick == tick && !pending.player.isRemoved()) {
+            // Один тик — одна строка: не теряем события, а собираем их.
+            pending.text.append(SEP).append(line);
+            pending.count++;
+            if (significance(m) > significance(pending.primary)) {
+                pending.primary = m;
+                pending.primaryMechanic = mechanicId;
+            }
             return;
         }
-        Formatting color = colorFor(m);
-        MutableText text = Text.empty()
-                .append(Text.literal(MultiplierRoll.format(m)).formatted(color, Formatting.BOLD))
-                .append(Text.literal(" "))
-                .append(mechanicName(mechanicId).copy().formatted(Formatting.DARK_GRAY));
-        if (m < 1.0) {
-            // У каждой механики свой провал — игрок видит, что именно случилось.
-            text.append(Text.literal(" — ").formatted(Formatting.DARK_GRAY))
-                    .append(failureText(mechanicId).copy().formatted(Formatting.DARK_RED));
-        }
 
-        boolean sent = false;
+        Pending fresh = new Pending(player, tick, Text.empty().append(line), m, mechanicId);
+        PENDING.put(player.getUuid(), fresh);
+        // Показываем в конце этого же тика: к этому моменту все механики
+        // действия уже отработали и строка собрана целиком.
+        TickQueue.submit(() -> flush(fresh));
+    }
+
+    private static void flush(Pending pending) {
+        if (pending == null || pending.player.isRemoved()
+                || pending.player.networkHandler == null) {
+            return;
+        }
+        if (PENDING.get(pending.player.getUuid()) == pending) {
+            PENDING.remove(pending.player.getUuid());
+        }
         if (ConfigManager.get().getBool("multiplier.messages")) {
-            sent = SolyankaNetworking.sendMultiplier(player, m, mechanicId);
+            boolean single = pending.count == 1;
+            boolean sent = single && SolyankaNetworking.sendMultiplier(pending.player,
+                    pending.primary, pending.primaryMechanic);
             if (!sent) {
-                // Клиент без мода — обычный Actionbar, всё равно видит множитель.
-                player.sendMessage(text, true);
+                // Несколько событий или ванильный клиент — шлём готовую строку.
+                pending.player.sendMessage(pending.text, true);
             }
         }
         if (ConfigManager.get().getBool("multiplier.sounds")) {
-            playSound(player, m);
+            playSound(pending.player, pending.primary);
         }
     }
 
-    private static boolean isThrottled(ServerPlayerEntity player) {
-        long tick = player.getWorld().getTime();
-        Long last = LAST_NOTIFY_TICK.get(player.getUuid());
-        if (last != null && tick - last < MIN_INTERVAL_TICKS) {
-            return true;
+    /** Строка события: значок ступени + множитель + механика + свой провал. */
+    private static MutableText compose(String mechanicId, double m) {
+        MutableText text = Text.empty();
+        if (m < 1.0) {
+            text.append(stepMark(m));
         }
-        LAST_NOTIFY_TICK.put(player.getUuid(), tick);
-        if (LAST_NOTIFY_TICK.size() > 512) {
-            LAST_NOTIFY_TICK.clear();
+        text.append(Text.literal(MultiplierRoll.format(m)).formatted(colorFor(m), Formatting.BOLD))
+                .append(Text.literal(" "))
+                .append(mechanicName(mechanicId).copy().formatted(Formatting.DARK_GRAY));
+        if (m < 1.0) {
+            text.append(Text.literal(" — ").formatted(Formatting.DARK_GRAY))
+                    .append(failureText(mechanicId).copy().formatted(Formatting.DARK_RED));
         }
-        return false;
+        return text;
+    }
+
+    /** Значок ступени провала: чем тяжелее, тем заметнее. */
+    public static MutableText stepMark(double m) {
+        if (m >= 1.0) {
+            return Text.empty();
+        }
+        return switch (Mishap.tier(m)) {
+            case SOFT -> Text.literal("· ").formatted(Formatting.GRAY);
+            case MEDIUM -> Text.literal("▲ ").formatted(Formatting.RED);
+            case HARD -> Text.literal("▲▲ ").formatted(Formatting.DARK_RED, Formatting.BOLD);
+            case CATASTROPHE, NONE -> Text.literal("☠ ").formatted(Formatting.DARK_RED, Formatting.BOLD);
+        };
+    }
+
+    /** Насколько событие «громкое» — используется при склейке строк в один тик. */
+    private static double significance(double m) {
+        return Math.abs(Math.log10(Math.max(1e-9, m)));
     }
 
     /** Что случилось при провале именно этой механики (solyanka.fail.<key>). */
@@ -106,8 +172,12 @@ public final class ActionbarNotifier {
     /** Цвет текста по тиру множителя. */
     public static Formatting colorFor(double m) {
         if (m < 1.0) {
-            // Неудача — приглушённо-красный.
-            return m < 0.2 ? Formatting.DARK_RED : Formatting.RED;
+            return switch (Mishap.tier(m)) {
+                case SOFT -> Formatting.YELLOW;
+                case MEDIUM -> Formatting.RED;
+                case HARD -> Formatting.DARK_RED;
+                case CATASTROPHE, NONE -> Formatting.DARK_PURPLE;
+            };
         }
         return switch (MultiplierRoll.tierOf(m)) {
             case NORMAL -> Formatting.WHITE;
@@ -120,14 +190,31 @@ public final class ActionbarNotifier {
         };
     }
 
-    /** Звук по тиру: чем выше тир, тем заметнее звук. */
+    /** Звук по ступени: провал — глухой удар, чем глубже, тем ниже и громче. */
     private static void playSound(ServerPlayerEntity player, double m) {
         SoundEvent sound;
         float pitch;
         float volume = 0.45f;
         if (m < 1.0) {
-            sound = m < 0.2 ? SoundEvents.ENTITY_ITEM_BREAK : SoundEvents.BLOCK_NOTE_BLOCK_BASS.value();
-            pitch = 0.8f;
+            switch (Mishap.tier(m)) {
+                case SOFT -> {
+                    sound = SoundEvents.BLOCK_NOTE_BLOCK_BASS.value();
+                    pitch = 0.9f;
+                    volume = 0.3f;
+                }
+                case MEDIUM -> {
+                    sound = SoundEvents.BLOCK_NOTE_BLOCK_BASS.value();
+                    pitch = 0.7f;
+                }
+                case HARD -> {
+                    sound = SoundEvents.ENTITY_ITEM_BREAK;
+                    pitch = 0.9f;
+                }
+                default -> {
+                    sound = SoundEvents.ENTITY_WITHER_HURT;
+                    pitch = 0.6f;
+                }
+            }
         } else {
             switch (MultiplierRoll.tierOf(m)) {
                 case MINOR -> {
@@ -169,6 +256,6 @@ public final class ActionbarNotifier {
 
     /** Очистка состояния при остановке сервера. */
     public static void reset() {
-        LAST_NOTIFY_TICK.clear();
+        PENDING.clear();
     }
 }

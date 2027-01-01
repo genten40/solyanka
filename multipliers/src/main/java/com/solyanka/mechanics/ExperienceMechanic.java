@@ -33,7 +33,15 @@ public final class ExperienceMechanic extends AbstractMechanic implements Experi
         if (m < 1.0) {
             // СВОЙ провал опыта: орб рассыпался, и часть накопленного опыта
             // утекает сквозь пальцы (теряются очки, а не здоровье).
-            Mishap.loseExperience(player, m, 3.0);
+            // Мелочь — просто меньше опыта (это и есть множитель).
+            // Накопленный опыт сгорает только со средней ступени.
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.loseExperience(player, m, 3.0);
+            }
+            if (Mishap.atLeast(m, Mishap.Tier.CATASTROPHE)) {
+                // Катастрофа: вместе с опытом отшибло память — слабость и тьма.
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.DARKNESS, m, 100, 0);
+            }
         }
         int cap = Math.max(1, cfgInt("mechanics.C07_xpCap"));
         long scaled = Math.round(amount * m);

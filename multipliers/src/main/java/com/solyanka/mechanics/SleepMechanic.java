@@ -44,10 +44,17 @@ public final class SleepMechanic extends AbstractMechanic implements PlayerTickL
                     false, true, true));
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 160, 0,
                     false, true, true));
-            // СВОЙ провал сна: кошмар будит — сон не засчитан, тьма и слабость.
-            player.wakeUp(true, false);
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.DARKNESS, m, 120, 0);
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 200, 0);
+            // СВОЙ провал сна по ступеням: средняя — слабость, тяжёлая —
+            // кошмар будит, катастрофа — ещё и тьма наяву.
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 200, 0);
+            }
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                player.wakeUp(true, false);
+            }
+            if (Mishap.atLeast(m, Mishap.Tier.CATASTROPHE)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.DARKNESS, m, 120, 0);
+            }
             return;
         }
         if (m == 1.0) {

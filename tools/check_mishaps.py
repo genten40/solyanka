@@ -6,7 +6,13 @@
   2. в языковых файлах есть свой текст провала solyanka.fail.<механика>;
   3. тексты провалов уникальны (нет двух одинаковых формулировок);
   4. в коде механик нет «универсальной кармы» (Karma.hurt / Karma.hurtLater) —
-     провал обязан быть своим, а не одним и тем же разрядом урона.
+     провал обязан быть своим, а не одним и тем же разрядом урона;
+  5. провал опирается на общую лестницу ступеней (Mishap.atLeast / Mishap.tier),
+     а не на самодельные пороги вроде «если m <= 0.05» — иначе у одной
+     механики мелочь ослепляет, а у другой нет;
+  6. каждая механика хотя бы раз обращается к примитивам Mishap (урон, износ,
+     эффект, предмет, огонь, звук, частицы) — провал должен быть виден в игре,
+     а не только в чате.
 
 Запуск: python3 tools/check_mishaps.py   (exit 1 при нарушении)
 """
@@ -25,6 +31,18 @@ DIRS = [ROOT / "multipliers/src/main/java/com/solyanka/mechanics",
 # Каждая ветка неудачи помечена в коде комментарием «СВОЙ провал …»:
 # это и есть гарантия, что провал продуман отдельно, а не скопирован.
 MARKER = "СВОЙ провал"
+
+# Лестница ступеней: провал обязан ею пользоваться.
+TIER = re.compile(r"Mishap\.(atLeast|tier)\(")
+
+# Примитивы, которыми провал проявляется в мире.
+PRIMITIVE = re.compile(
+    r"Mishap\.(damage|wear|wearMainHand|breakMainHand|loseExperience|effect|spoilOne|"
+    r"setOnFire|stealAir|bite|stumble|dust|sound|particles|knock|explode|teleport|"
+    r"skyLaunch|scatter)\(")
+
+# Самодельные пороги провала: «m <= 0.05», «m < 0.2» и т.п.
+RAW_THRESHOLD = re.compile(r"\bm\s*[<>]=?\s*0\.\d+")
 
 
 def main() -> int:
@@ -63,6 +81,14 @@ def main() -> int:
             problems.append(f"{mid}: провал не оформлен как свой (нет метки «{MARKER}»)")
         if "Karma.hurt(" in text or "Karma.hurtLater(" in text:
             problems.append(f"{mid}: используется универсальная карма вместо своего провала")
+        if has_branch and not TIER.search(text):
+            problems.append(f"{mid}: провал не опирается на ступени (нет Mishap.atLeast / Mishap.tier)")
+        if has_branch and not PRIMITIVE.search(text):
+            problems.append(f"{mid}: провал ничего не делает в мире (нет примитивов Mishap)")
+        raw = RAW_THRESHOLD.search(text)
+        if raw:
+            problems.append(f"{mid}: самодельный порог провала «{raw.group(0)}» — "
+                            f"используйте Mishap.atLeast(m, Tier.X)")
         print(f"{mid:6} {own[:46]:46} {'своя' if has_branch else 'НЕТ'}")
 
     missing = {k for k in fail_keys if k not in {key for key, _ in sources.values()}}
@@ -74,6 +100,10 @@ def main() -> int:
             print(f"[fail] {problem}")
         return 1
     print(f"[ok] провалы уникальны: {len(sources)} механик, {len(set(fail_keys.values()))} разных исходов")
+    tiered = sum(1 for mid, (key, path) in sources.items()
+                 if TIER.search(path.read_text(encoding="utf-8")))
+    print(f"[ok] ступени провала: {tiered}/{len(sources)} механик используют общую лестницу "
+          f"(Mishap.atLeast / Mishap.tier)")
     return 0
 
 

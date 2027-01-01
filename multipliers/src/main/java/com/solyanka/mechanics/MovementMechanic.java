@@ -49,9 +49,12 @@ public final class MovementMechanic extends AbstractMechanic implements PlayerTi
                 return;
             }
             factor = Math.max(Math.max(0.1, cfgDouble("mechanics.C28_minFactor")), m);
-            // СВОЙ провал ходьбы: ноги заплелись — рывок в сторону.
-            Mishap.stumble(player, 0.12 + 0.05 * Karma.severity(m));
-            Mishap.dust(player);
+            // СВОЙ провал ходьбы: замедление всегда (это и есть множитель),
+            // а рывок в сторону — со средней ступени.
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.stumble(player, 0.12 + 0.05 * Karma.severity(m));
+                Mishap.dust(player);
+            }
         }
         PlayerState.applyTemporaryAttributeModifier(player,
                 net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED,

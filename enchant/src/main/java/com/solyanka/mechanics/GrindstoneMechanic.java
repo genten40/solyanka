@@ -32,8 +32,10 @@ public final class GrindstoneMechanic extends AbstractMechanic implements Experi
         if (m < 1.0) {
             // СВОЙ провал точила: искры и каменная пыль — опыт не вернулся,
             // а в глаза прилетело.
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 25, 0);
             Mishap.particles(player, net.minecraft.particle.ParticleTypes.CRIT, 8);
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 25, 0);
+            }
         }
         int cap = Math.max(1, cfgInt("mechanics.C07_xpCap"));
         long scaled = Math.round(amount * m);

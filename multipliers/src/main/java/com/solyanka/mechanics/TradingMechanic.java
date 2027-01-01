@@ -38,6 +38,10 @@ public final class TradingMechanic extends AbstractMechanic implements TransferL
                 // СВОЙ провал торговли: житель обиделся и захлопнул окно.
                 Mishap.particles(player, net.minecraft.particle.ParticleTypes.ANGRY_VILLAGER, 6);
                 Mishap.sound(player, net.minecraft.sound.SoundEvents.ENTITY_VILLAGER_NO, 0.9f, 1.0f);
+                if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                    // Житель не просто отказал — он ещё и вытолкал.
+                    Mishap.stumble(player, 0.15 + 0.05 * Karma.severity(m));
+                }
             }
             return;
         }

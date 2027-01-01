@@ -32,8 +32,16 @@ public final class EnchantingMechanic extends AbstractMechanic implements Enchan
         }
         if (m < 1.0) {
             // СВОЙ провал зачарования: стол «съел» опыт — уровни сгорели впустую.
-            Mishap.loseExperience(player, m, 4.0);
+            // Уровни сгорают не на мелочи (там чары просто слабее), а со
+            // средней ступени — иначе 0.7x наказывал как 0.05x.
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.loseExperience(player, m, 4.0);
+            }
             Mishap.particles(player, net.minecraft.particle.ParticleTypes.WITCH, 12);
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                // Стол высосал не только опыт — руки ослабли.
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 200, 0);
+            }
         }
         int cap = EnchantLimits.maxLevel();
         List<EnchantmentLevelEntry> result = new ArrayList<>(entries.size());

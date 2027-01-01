@@ -32,7 +32,9 @@ public final class ExplosionMechanic extends AbstractMechanic implements Explosi
         if (player.getWorld() instanceof net.minecraft.server.world.ServerWorld world) {
             Mishap.damage(player, m, 5.0, world.getDamageSources().explosion(player, player));
         }
-        Mishap.setOnFire(player, m);
+        if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+            Mishap.setOnFire(player, m);
+        }
         double minPower = Math.max(0.01, cfgDouble("mechanics.C19_minPower"));
         return (float) Math.max(minPower, m);
     }

@@ -27,12 +27,16 @@ public final class BreedingMechanic extends AbstractMechanic {
         if (m < 1.0) {
             // СВОЙ провал размножения: животные испугались и лягнули того,
             // кто их свёл.
-            net.minecraft.entity.passive.AnimalEntity animal =
-                    Mishap.nearest(player, net.minecraft.entity.passive.AnimalEntity.class, 5.0);
-            if (animal != null) {
-                Mishap.bite(player, animal, m, 1.2);
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                net.minecraft.entity.passive.AnimalEntity animal =
+                        Mishap.nearest(player, net.minecraft.entity.passive.AnimalEntity.class, 5.0);
+                if (animal != null) {
+                    Mishap.bite(player, animal, m, 1.2);
+                } else {
+                    Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 40, 0);
+                }
             } else {
-                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 40, 0);
+                Mishap.particles(player, net.minecraft.particle.ParticleTypes.SMOKE, 6);
             }
             return 0;
         }

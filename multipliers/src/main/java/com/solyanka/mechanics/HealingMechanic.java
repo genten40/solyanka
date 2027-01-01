@@ -23,10 +23,14 @@ public final class HealingMechanic extends AbstractMechanic implements HealListe
             return amount;
         }
         if (m < 1.0 && penaltiesOn()) {
-            // СВОЙ провал лечения: снадобье пошло не туда — лечить нечем,
-            // зато пришёл яд.
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.POISON, m, 100, 0);
-            return 0.0f;
+            // СВОЙ провал лечения. Ступени: мягкая — лечит меньше (×m),
+            // тяжёлая — вместо лечения яд, катастрофа — не лечит вообще.
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.POISON, m, 100, 0);
+            }
+            if (Mishap.atLeast(m, Mishap.Tier.CATASTROPHE)) {
+                return 0.0f;
+            }
         }
         int cap = Math.max(1, cfgInt("mechanics.C21_healCap"));
         return (float) Math.min(Math.max(amount * m, 0.0), cap);

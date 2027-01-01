@@ -46,6 +46,10 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
             // затупилась. Инструмент — главный ресурс шахтёра, его и теряем.
             Mishap.wearMainHand(player, m, 2.0);
             Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND, 0.35f, 0.6f);
+            if (Mishap.atLeast(m, Mishap.Tier.CATASTROPHE)) {
+                // Катастрофа: кирка разлетается в хлам.
+                Mishap.breakMainHand(player);
+            }
             return false;
         }
         if (m < 1.0) {
@@ -54,7 +58,7 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
                 // Крошка съедает кромку, а пыль летит в глаза.
                 Mishap.wearMainHand(player, m, 1.0);
                 Mishap.dust(player);
-                if (m <= 0.05) {
+                if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
                     Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 40, 0);
                 }
             }

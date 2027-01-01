@@ -35,10 +35,20 @@ public final class ShieldMechanic extends AbstractMechanic implements ShieldList
                 return blockedDamage;
             }
             double maxWear = Math.max(1.0, cfgDouble("mechanics.C20_maxWear"));
-            factor = Math.min(maxWear, 1.0 / Math.max(m, com.solyanka.core.MultiplierRoll.MIN));
+            // Ступени: мелочь — удар проходит чуть глубже, дальше растёт
+            // и добавляется износ щита, на катастрофе он трещит по швам.
+            factor = switch (Mishap.tier(m)) {
+                case SOFT -> 1.2;
+                case MEDIUM -> 1.7;
+                case HARD -> Math.min(maxWear, 3.0);
+                default -> maxWear;
+            };
             // СВОЙ провал щита: он не удержал удар и трещит — при глубоком
             // провале разлетается в щепки прямо в руке.
-            Mishap.wear(player, net.minecraft.entity.EquipmentSlot.OFFHAND, m, 4.0);
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.wear(player, net.minecraft.entity.EquipmentSlot.OFFHAND, m,
+                        Mishap.atLeast(m, Mishap.Tier.CATASTROPHE) ? 16.0 : 4.0);
+            }
         }
         return (float) Math.min(Math.max(blockedDamage * factor, 0.0), cap);
     }

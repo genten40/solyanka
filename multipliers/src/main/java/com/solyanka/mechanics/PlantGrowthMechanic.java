@@ -55,6 +55,10 @@ public final class PlantGrowthMechanic extends AbstractMechanic implements Block
             // СВОЙ провал роста: мука сгорела в дыму — растение не выросло.
             Mishap.particles(player, net.minecraft.particle.ParticleTypes.LARGE_SMOKE, 8);
             Mishap.dust(player);
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                // Пыльца пошла в лицо — тошнит (у C-30 в глаза, здесь дышать нечем).
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.NAUSEA, m, 80, 0);
+            }
             return ActionResult.SUCCESS;
         }
         if (m == 1.0) {

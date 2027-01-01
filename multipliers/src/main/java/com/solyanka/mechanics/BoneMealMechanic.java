@@ -45,6 +45,10 @@ public final class BoneMealMechanic extends AbstractMechanic implements BlockUse
                 // СВОЙ провал костной муки: пыль улетела впустую, роста нет.
                 Mishap.dust(player);
                 Mishap.particles(player, net.minecraft.particle.ParticleTypes.LARGE_SMOKE, 5);
+                if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                    // Мука попала в глаза — на тяжёлой ступени не видно ничего.
+                    Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 60, 0);
+                }
             }
             return ActionResult.PASS;
         }

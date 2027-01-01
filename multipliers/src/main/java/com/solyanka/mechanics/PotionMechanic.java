@@ -28,8 +28,12 @@ public final class PotionMechanic extends AbstractMechanic implements EffectList
         }
         if (m < 1.0 && penaltiesOn()) {
             // СВОЙ провал зелья: варка испорчена — вместо пользы яд и тошнота.
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.POISON, m, 100, 0);
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.NAUSEA, m, 80, 0);
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.NAUSEA, m, 80, 0);
+            }
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.POISON, m, 100, 0);
+            }
         }
         long maxTicks = (long) Math.max(1, cfgInt("mechanics.C11_maxDurationHours")) * 3600L * 20L;
         long duration = Math.round(effect.getDuration() * m);

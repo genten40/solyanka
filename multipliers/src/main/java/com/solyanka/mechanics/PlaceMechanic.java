@@ -55,7 +55,11 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
                 // СВОЙ провал постройки: руки дрогнули, и блок встал не туда,
                 // куда целились (соседняя клетка).
                 BlockPos target = hit.getBlockPos().offset(hit.getSide());
-                BlockPos crooked = target.add(world.random.nextInt(3) - 1, 0, world.random.nextInt(3) - 1);
+                // Ступень задаёт, насколько «дрогнула» рука: мелочь ставит
+                // блок вплотную, тяжёлый провал — куда попало рядом.
+                int spread = com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD) ? 2 : 1;
+                BlockPos crooked = target.add(world.random.nextInt(spread * 2 + 1) - spread, 0,
+                        world.random.nextInt(spread * 2 + 1) - spread);
                 if (!crooked.equals(target) && world.getBlockState(crooked).isAir()
                         && BlockOps.canModify(world, player, crooked)) {
                     world.setBlockState(crooked, blockItem.getBlock().getDefaultState(), 3);
@@ -63,6 +67,10 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
                         ItemHelper.consume(player, blockItem, 1);
                     }
                     Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_STONE_PLACE, 0.6f, 0.7f);
+                    if (com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD)) {
+                        // Задел инструмент о камень — край блока сколот, рука болит.
+                        Mishap.wearMainHand(player, m, 1.5);
+                    }
                 }
                 return ActionResult.SUCCESS;
             }

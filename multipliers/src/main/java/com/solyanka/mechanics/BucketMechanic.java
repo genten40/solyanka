@@ -61,7 +61,9 @@ public final class BucketMechanic extends AbstractMechanic implements BlockUseLi
             // СВОЙ провал ведра: содержимое вылилось на самого игрока.
             if (lava) {
                 Mishap.damage(player, m, 4.0, world.getDamageSources().lava());
-                Mishap.setOnFire(player, m);
+                if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                    Mishap.setOnFire(player, m);
+                }
             } else {
                 Mishap.damage(player, m, 1.0, world.getDamageSources().drown());
             }

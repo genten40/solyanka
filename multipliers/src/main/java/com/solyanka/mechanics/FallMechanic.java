@@ -50,8 +50,19 @@ public final class FallMechanic extends AbstractMechanic implements FallDamageLi
         }
         // СВОЙ провал падения: земля бьёт в разы сильнее, и даже короткое
         // падение (2 блока) при глубоком провале убивает (см. миксин).
-        double severity = com.solyanka.core.Karma.severity(m);
-        double factor = Math.min(40.0, 1.0 + severity * 8.0);
+        // Ступени: подвернул ногу — больнее вдвое; катастрофа — земля
+        // встречает как бетон, без брони не выжить.
+        double factor = switch (com.solyanka.core.Mishap.tier(m)) {
+            case SOFT -> 1.8;
+            case MEDIUM -> Math.min(10.0, 1.0 + com.solyanka.core.Karma.severity(m) * 5.0);
+            case HARD -> Math.min(40.0, 1.0 + com.solyanka.core.Karma.severity(m) * 8.0);
+            default -> 40.0;
+        };
+        if (com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD)) {
+            // Кости хрустят — слышно на всю округу.
+            com.solyanka.core.Mishap.sound(player,
+                    net.minecraft.sound.SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 0.7f, 0.5f);
+        }
         return (float) (multiplier * factor);
     }
 }

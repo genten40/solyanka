@@ -41,6 +41,7 @@ public final class SolyankaCommand {
                 .requires(source -> source.hasPermissionLevel(2))
                 .executes(ctx -> help(ctx.getSource()))
                 .then(CommandManager.literal("stats").executes(ctx -> stats(ctx.getSource())))
+                .then(CommandManager.literal("last").executes(ctx -> last(ctx.getSource())))
                 .then(CommandManager.literal("modules").executes(ctx -> modules(ctx.getSource())))
                 .then(CommandManager.literal("selftest").executes(ctx -> SelfTest.run(ctx.getSource())))
                 .then(CommandManager.literal("module")
@@ -111,7 +112,7 @@ public final class SolyankaCommand {
     }
 
     private static int help(ServerCommandSource source) {
-        source.sendFeedback(() -> SolyankaText.of("§6Solyanka§7: stats | list | balance | modules | module <имя> on|off | roll <механика> | toggle <механика> on|off | force <механика> <×> [сек] | forceclear | reload | preset <имя> | selftest"), false);
+        source.sendFeedback(() -> SolyankaText.of("§6Solyanka§7: stats | last | list | balance | modules | module <имя> on|off | roll <механика> | toggle <механика> on|off | force <механика> <×> [сек] | forceclear | reload | preset <имя> | selftest"), false);
         return 1;
     }
 
@@ -120,6 +121,11 @@ public final class SolyankaCommand {
         source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
                 "§6Solyanka §7— броски: §f%d§7, с иксами: §f%d§7, подавлено: §f%d§7, max §f%.2f§7, min §f%.2f",
                 Stats.total(), Stats.nonOne(), Stats.suppressed(), Stats.maxSeen(), Stats.minSeen())), false);
+        source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
+                "§7Ровно 1x: §f%.2f %%§7 (цель 70)   больше 1: §f%.2f %%§7 (цель 17)   меньше 1: §f%.2f %%§7 (цель 13)",
+                Stats.neutralPercent(),
+                Stats.total() == 0 ? 0.0 : 100.0 * Stats.aboveOne() / Stats.total(),
+                Stats.total() == 0 ? 0.0 : 100.0 * Stats.belowOne() / Stats.total())), false);
         if (perMechanic.isEmpty()) {
             source.sendFeedback(() -> SolyankaText.of("§7Пока нет данных по механикам."), false);
             return 1;
@@ -131,6 +137,55 @@ public final class SolyankaCommand {
                 .forEach(entry -> builder.append("§f").append(entry.getKey()).append("§7=")
                         .append(entry.getValue()).append(' '));
         source.sendFeedback(() -> SolyankaText.of(builder.toString().trim()), false);
+        return 1;
+    }
+
+    /**
+     * {@code /solyanka last} — последние 10 бросков игрока, включая ровно 1×.
+     *
+     * <p>Это главный ответ на вопрос «почему мод не работает / почему единица
+     * не выпадает»: видно, что броски идут, что большая часть из них — ровно
+     * 1× (так и задумано, 70 %), и что именно случилось на неудачных.
+     */
+    private static int last(ServerCommandSource source) {
+        var player = source.getPlayer();
+        if (player == null) {
+            source.sendError(Text.literal("Команда доступна только игроку: история бросков привязана к игроку."));
+            return 0;
+        }
+        var entries = com.solyanka.core.RollLog.recent(player);
+        if (entries.isEmpty()) {
+            source.sendFeedback(() -> SolyankaText.of(
+                    "§7Бросков ещё не было. Сделайте действие с механикой (копните, ударьте, испеките) — и повторите."), false);
+            return 1;
+        }
+        source.sendFeedback(() -> SolyankaText.of("§6Solyanka §7— последние броски (сверху свежие):"), false);
+        for (var entry : entries) {
+            long seconds = com.solyanka.core.RollLog.secondsAgo(player, entry);
+            String when = seconds < 60 ? (seconds + " с назад") : ((seconds / 60) + " мин назад");
+            String mark = entry.value() < 1.0 ? "§c" : (entry.value() > 1.0 ? "§a" : "§7");
+            StringBuilder line = new StringBuilder();
+            line.append("§8").append(String.format(Locale.ROOT, "%-9s", when)).append(' ');
+            line.append(mark).append(String.format(Locale.ROOT, "%-8s",
+                    com.solyanka.core.MultiplierRoll.format(entry.value()))).append(' ');
+            line.append("§f").append(com.solyanka.core.ActionbarNotifier.mechanicName(entry.mechanicId()).getString());
+            if (entry.value() < 1.0) {
+                line.append(" §7— §c")
+                        .append(com.solyanka.core.ActionbarNotifier.failureText(entry.mechanicId()).getString());
+            } else if (entry.value() == 1.0) {
+                line.append(" §8(ровно 1x — так и должно быть чаще всего)");
+            }
+            if (entry.forced()) {
+                line.append(" §8[принудительно]");
+            }
+            source.sendFeedback(() -> SolyankaText.of(line.toString()), false);
+        }
+        source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
+                "§7Всего за сессию: §f%d§7 бросков, ровно 1x — §f%.2f %%§7 (цель 70 %%), "
+                        + "больше 1 — §f%.2f %%§7, меньше 1 — §f%.2f %%",
+                Stats.total(), Stats.neutralPercent(),
+                Stats.total() == 0 ? 0.0 : 100.0 * Stats.aboveOne() / Stats.total(),
+                Stats.total() == 0 ? 0.0 : 100.0 * Stats.belowOne() / Stats.total())), false);
         return 1;
     }
 
@@ -204,6 +259,15 @@ public final class SolyankaCommand {
                 com.solyanka.core.Karma.damage(0.5, 2.0),
                 com.solyanka.core.Karma.damage(0.05, 2.0),
                 com.solyanka.core.Karma.damage(0.001, 2.0))), false);
+        source.sendFeedback(() -> SolyankaText.of("  §7ступени провала (по ним считается вред и значок в Actionbar):"), false);
+        source.sendFeedback(() -> SolyankaText.of(
+                "    §7· §eмелочь §7x0.5…1 — 1–2 HP, пара единиц прочности, ничего не теряется"), false);
+        source.sendFeedback(() -> SolyankaText.of(
+                "    §c▲ §cощутимо §7x0.2…0.5 — 3–5 HP, теряется предмет/еда, эффект 10–20 с"), false);
+        source.sendFeedback(() -> SolyankaText.of(
+                "    §4▲▲ §4тяжело §7x0.01…0.2 — 10–20 HP, яд/слепота, предмет в хлам"), false);
+        source.sendFeedback(() -> SolyankaText.of(
+                "    §5☠ §5катастрофа §7x≤0.01 — 20–40 HP, без брони насмерть, инструмент ломается"), false);
         source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
                 "  §7компенсация: %s (серия %d)   штрафы за неудачу: %s",
                 ConfigManager.get().getBool("multiplier.pityEnabled") ? "§aвкл" : "§cвыкл",

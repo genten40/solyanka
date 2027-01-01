@@ -47,8 +47,14 @@ public final class AnvilRepairMechanic extends AbstractMechanic implements Trans
             result.setDamage(Math.min(maxDamage - 1, damage + extra));
             // СВОЙ провал наковальни: работа пошла в брак — вещь треснула,
             // а опыт за удар сгорел.
-            Mishap.loseExperience(player, m, 2.0);
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.loseExperience(player, m, 2.0);
+            }
             Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND, 0.9f, 0.5f);
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                // Звон в ушах после неудачного удара по наковальне.
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.NAUSEA, m, 100, 0);
+            }
             return;
         }
         if (result.getDamage() <= 0) {

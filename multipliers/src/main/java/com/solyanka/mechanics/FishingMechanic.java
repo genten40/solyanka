@@ -30,7 +30,9 @@ public final class FishingMechanic extends AbstractMechanic implements DropListe
             // СВОЙ провал рыбалки: крючок вцепился в берег — удочка трещит,
             // а игрока тянет вперёд.
             Mishap.wearMainHand(player, m, 2.0);
-            Mishap.stumble(player, 0.2 + 0.06 * Karma.severity(m));
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.stumble(player, 0.2 + 0.06 * Karma.severity(m));
+            }
         }
         return Math.min(m, 1024.0);
     }

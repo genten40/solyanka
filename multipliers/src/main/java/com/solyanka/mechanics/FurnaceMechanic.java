@@ -51,16 +51,21 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
             // Неудача: печь «остывает» — прогресс откатывается.
             if (penaltiesOn()) {
                 FurnaceAccelerator.slow(world, pos, 1, ticks);
-                // СВОЙ провал печи: перекалил — один предмет в топке сгорел.
-                for (int slot = 0; slot <= 2; slot++) {
-                    net.minecraft.item.ItemStack stack = inventory.getStack(slot);
-                    if (!stack.isEmpty()) {
-                        stack.decrement(1);
-                        inventory.markDirty();
-                        break;
+                // СВОЙ провал печи: перекалил — предмет в топке сгорел (средняя
+                // ступень), а на тяжёлой ещё и обжёг руки о дверцу.
+                if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                    for (int slot = 0; slot <= 2; slot++) {
+                        net.minecraft.item.ItemStack stack = inventory.getStack(slot);
+                        if (!stack.isEmpty()) {
+                            stack.decrement(1);
+                            inventory.markDirty();
+                            break;
+                        }
                     }
                 }
-                Mishap.damage(player, m, 1.2, world.getDamageSources().hotFloor());
+                if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                    Mishap.damage(player, m, 1.2, world.getDamageSources().hotFloor());
+                }
             }
             return;
         }

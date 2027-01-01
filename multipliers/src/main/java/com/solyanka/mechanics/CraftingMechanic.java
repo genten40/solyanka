@@ -37,7 +37,7 @@ public final class CraftingMechanic extends AbstractMechanic implements Transfer
                 // СВОЙ провал крафта: работа испорчена, при глубоком провале
                 // в брак уходит ещё один ингредиент.
                 Mishap.particles(player, net.minecraft.particle.ParticleTypes.CRIT, 10);
-                if (m <= 0.05) {
+                if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
                     Mishap.spoilOne(player,
                             player.getInventory().getStack(player.getRandom().nextInt(36)));
                 }

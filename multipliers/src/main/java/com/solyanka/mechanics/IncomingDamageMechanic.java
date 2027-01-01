@@ -36,9 +36,21 @@ public final class IncomingDamageMechanic extends AbstractMechanic implements In
                 return amount;
             }
             // СВОЙ провал входящего урона: обратная полярность — удар по
-            // игроку проходит глубже (до C34_maxIncrease раз).
+            // игроку проходит глубже. Ступени, а не «сразу вдвое»:
+            // 0.5x — почти незаметно, 0.001x — в разы больнее.
             double maxIncrease = Math.max(1.0, cfgDouble("mechanics.C34_maxIncrease"));
-            factor = Math.min(maxIncrease, 1.0 / Math.max(m, com.solyanka.core.MultiplierRoll.MIN));
+            com.solyanka.core.Mishap.Tier tier = com.solyanka.core.Mishap.tier(m);
+            factor = switch (tier) {
+                case SOFT -> 1.25;
+                case MEDIUM -> 1.6;
+                case HARD -> Math.min(maxIncrease, 2.5);
+                default -> maxIncrease;
+            };
+            if (com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD)) {
+                // Удар прошёл глубже — искры из глаз.
+                com.solyanka.core.Mishap.particles(player,
+                        net.minecraft.particle.ParticleTypes.CRIT, 6);
+            }
         }
         return (float) Math.min(Math.max(amount * factor, 0.0), cap);
     }

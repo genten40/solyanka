@@ -115,6 +115,7 @@ public final class MultiplierCore {
         double forced = forcedValue(player, mechanicId);
         if (forced > 0.0) {
             Stats.record(mechanicId, forced);
+            RollLog.record(player, mechanicId, forced, true);
             if (notify) {
                 Karma.react(player, forced);
                 ActionbarNotifier.notify(player, mechanicId, forced);
@@ -139,6 +140,9 @@ public final class MultiplierCore {
         double m = MultiplierRoll.roll(player.getRandom(), weightsTable());
         m = applyPity(player, group, m);
         Stats.record(mechanicId, m);
+        // История хранит и «скучные» броски ровно 1.0 — иначе игроку кажется,
+        // что единица не выпадает никогда (см. /solyanka last).
+        RollLog.record(player, mechanicId, m, false);
         perPlayer.put(group, new SharedRoll(m, now));
         if (m != 1.0 && notify) {
             // Крайние значения — событие: 100x/1000x «очень круто»,
@@ -189,6 +193,8 @@ public final class MultiplierCore {
             SHARED.remove(player.getUuid());
             BAD_STREAK.remove(player.getUuid());
             Karma.forget(player.getUuid());
+            Mishap.forget(player.getUuid());
+            RollLog.clear(player.getUuid());
         }
     }
 

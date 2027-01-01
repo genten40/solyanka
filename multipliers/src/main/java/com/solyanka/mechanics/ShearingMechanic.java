@@ -29,10 +29,12 @@ public final class ShearingMechanic extends AbstractMechanic implements DropList
         if (m < 1.0) {
             // СВОЙ провал стрижки: ножницы затупились о шерсть, а овца боднула.
             Mishap.wearMainHand(player, m, 3.0);
-            net.minecraft.entity.passive.SheepEntity sheep =
-                    Mishap.nearest(player, net.minecraft.entity.passive.SheepEntity.class, 4.0);
-            if (sheep != null) {
-                Mishap.bite(player, sheep, m, 1.0);
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                net.minecraft.entity.passive.SheepEntity sheep =
+                        Mishap.nearest(player, net.minecraft.entity.passive.SheepEntity.class, 4.0);
+                if (sheep != null) {
+                    Mishap.bite(player, sheep, m, 1.0);
+                }
             }
         }
         return Math.min(m, 1024.0);

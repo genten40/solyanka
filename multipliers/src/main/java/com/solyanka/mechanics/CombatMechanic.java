@@ -34,8 +34,18 @@ public final class CombatMechanic extends AbstractMechanic implements AttackList
         if (m > 1.0) {
             return (float) Math.min(damage * m, cap);
         }
+        // Отражение — только со средней ступени: мелкий провал это просто
+        // «удар слабее» (damage * m ниже), без ответки. Иначе 0.5x наказывал
+        // дважды за одно действие.
+        if (!com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.MEDIUM)) {
+            return Math.max(0.0f, (float) (damage * m));
+        }
+        if (com.solyanka.core.Mishap.atLeast(m, com.solyanka.core.Mishap.Tier.HARD)) {
+            // Тяжёлый провал: моб ещё и толкает — с ног сбивает.
+            com.solyanka.core.Mishap.stumble(player, 0.2 + 0.05 * Karma.severity(m));
+        }
         double reflectFactor = cfgDouble("mechanics.C03_reflectMultiplier");
-        // Отражение растёт с глубиной провала: 0.5 — почти ничего,
+        // Отражение растёт с глубиной провала: 0.2 — ощутимо,
         // 0.01 — двойной урон от собственного удара, 0.0001 — верная смерть.
         double reflectedFactor = Math.max(1.0 - m, Karma.severity(m));
         float reflected = (float) Math.min(40.0, damage * reflectedFactor * reflectFactor);

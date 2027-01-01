@@ -30,7 +30,8 @@ public final class BlockDropMechanic extends AbstractMechanic implements DropLis
         if (m < 1.0) {
             // СВОЙ провал добычи: всё рассыпалось в пыль — и пыль летит в лицо.
             Mishap.dust(player);
-            if (m <= 0.05) {
+            // Слепота — только тяжёлая ступень: мелочь не должна ослеплять.
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
                 Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 30, 0);
             }
         }

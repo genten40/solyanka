@@ -29,8 +29,10 @@ public final class MobLootMechanic extends AbstractMechanic implements DropListe
         if (m < 1.0) {
             // СВОЙ провал лута: моб умер с проклятием — лута нет, а слабость
             // осталась на игроке (души уходят вверх).
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 100, 0);
             Mishap.particles(player, net.minecraft.particle.ParticleTypes.SOUL, 10);
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 100, 0);
+            }
         }
         return Math.min(m, 1024.0);
     }

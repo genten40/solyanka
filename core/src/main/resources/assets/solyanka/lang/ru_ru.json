@@ -77,5 +77,9 @@
   "solyanka.fail.C32_taming": "животное укусило",
   "solyanka.fail.C33_grindstone": "искры в глаза, опыт не вернулся",
   "solyanka.fail.C34_incoming_damage": "удар прошёл глубже",
-  "solyanka.fail.C35_sleep": "кошмар разбудил"
+  "solyanka.fail.C35_sleep": "кошмар разбудил",
+  "solyanka.karma.mythic.chat": "Невероятная удача: множитель %s — такого не бывает почти никогда.",
+  "solyanka.karma.spectacular.chat": "Крайняя удача: множитель %s.",
+  "solyanka.karma.curse.chat": "Проклятие: множитель %s. Ты это запомнишь.",
+  "solyanka.karma.doom.chat": "Гибельный провал: множитель %s. Земля ушла из-под ног."
 }

@@ -207,6 +207,8 @@ public final class Karma {
 
     /** 100× и выше: яркая вспышка, «это уже что-то очень крутое». */
     private static void spectacle(ServerPlayerEntity player, double m) {
+        player.sendMessage(Text.translatable("solyanka.karma.spectacular.chat", format(m))
+                .formatted(Formatting.GOLD), false);
         playSound(player, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.6f, 1.0f);
         particles(player, ParticleTypes.FIREWORK, 40, 0.6, 0.1);
         title(player, Text.translatable("solyanka.karma.spectacular", format(m))
@@ -223,6 +225,9 @@ public final class Karma {
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, ticks, 1, false, true, true));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, ticks, 2, false, true, true));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, ticks, 0, false, true, true));
+        // Редкое событие остаётся в чате — титул исчезает, а это можно перечитать.
+        player.sendMessage(Text.translatable("solyanka.karma.mythic.chat", format(m))
+                .formatted(Formatting.LIGHT_PURPLE), false);
         playSound(player, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.0f);
         playSound(player, SoundEvents.ITEM_TOTEM_USE, 0.5f, 1.2f);
         particles(player, ParticleTypes.TOTEM_OF_UNDYING, 80, 1.0, 0.4);
@@ -235,6 +240,8 @@ public final class Karma {
 
     /** 0.01× и ниже: «очень плохо» — тёмная вспышка и хрип. */
     private static void doom(ServerPlayerEntity player, double m) {
+        player.sendMessage(Text.translatable("solyanka.karma.doom.chat", format(m))
+                .formatted(Formatting.RED), false);
         playSound(player, SoundEvents.ENTITY_WITHER_HURT, 0.4f, 0.6f);
         particles(player, ParticleTypes.LARGE_SMOKE, 30, 0.5, 0.02);
         title(player, Text.translatable("solyanka.karma.doom", format(m))
@@ -250,6 +257,8 @@ public final class Karma {
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 12 * 20, 0, false, true, true));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 20 * 20, 0, false, true, true));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 10 * 20, 0, false, true, true));
+        player.sendMessage(Text.translatable("solyanka.karma.curse.chat", format(m))
+                .formatted(Formatting.DARK_RED), false);
         playSound(player, SoundEvents.ENTITY_WITHER_HURT, 0.7f, 0.5f);
         particles(player, ParticleTypes.SOUL, 50, 0.8, 0.03);
         particles(player, ParticleTypes.ASH, 40, 0.9, 0.02);

@@ -48,8 +48,11 @@ public final class TamingMechanic extends AbstractMechanic implements EntityUseL
             if (!player.getAbilities().creativeMode && held != null && !held.isEmpty()) {
                 held.decrement(1);
             }
-            // СВОЙ провал приручения: животное испугалось и укусило.
-            Mishap.bite(player, tameable, m, 1.5);
+            // СВОЙ провал приручения: еда потеряна всегда, укус — со средней
+            // ступени.
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.bite(player, tameable, m, 1.5);
+            }
             Mishap.sound(player, net.minecraft.sound.SoundEvents.ENTITY_WOLF_GROWL, 0.8f, 1.2f);
             return ActionResult.FAIL;
         }

@@ -54,12 +54,15 @@ public final class SwimMechanic extends AbstractMechanic implements PlayerTickLi
             PlayerState.applyTemporaryAttributeModifier(player, EntityAttributes.GENERIC_MOVEMENT_SPEED, SPEED_MODIFIER,
                     "solyanka_swim", slow - 1.0, EntityAttributeModifier.Operation.MULTIPLY_TOTAL, boostTicks);
             PlayerState.set(player, "C06_boost", slow, boostTicks);
-            // СВОЙ провал плавания: свело ногу, воздух выбило — можно утонуть.
+            // СВОЙ провал плавания: воздух выбивает тем сильнее, чем глубже
+            // провал (не «всегда ноль» — иначе тонешь на каждом броске).
             if (player.isTouchingWater()) {
-                player.setAir(0);
+                Mishap.stealAir(player, m);
             }
-            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 60, 1);
-            if (m <= 0.05) {
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 60, 1);
+            }
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
                 Mishap.damage(player, m, 1.5,
                         ((ServerWorld) player.getWorld()).getDamageSources().drown());
             }

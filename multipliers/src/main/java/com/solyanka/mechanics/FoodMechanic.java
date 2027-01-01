@@ -2,6 +2,7 @@ package com.solyanka.mechanics;
 
 import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.FoodListener;
+import com.solyanka.core.Mishap;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
@@ -25,11 +26,11 @@ public final class FoodMechanic extends AbstractMechanic implements FoodListener
         }
         if (m < 1.0 && penaltiesOn()) {
             // СВОЙ провал еды: несварение — голод не восполнился, а тошнит.
-            player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                    net.minecraft.entity.effect.StatusEffects.HUNGER, 30 * 20, 1, false, true, true));
-            if (m <= 0.2) {
-                player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                        net.minecraft.entity.effect.StatusEffects.NAUSEA, 10 * 20, 0, false, true, true));
+            if (Mishap.atLeast(m, Mishap.Tier.MEDIUM)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.HUNGER, m, 30 * 20, 1);
+            }
+            if (Mishap.atLeast(m, Mishap.Tier.HARD)) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.NAUSEA, m, 10 * 20, 0);
             }
         }
         int cap = Math.max(1, cfgInt("mechanics.C17_foodCap"));
