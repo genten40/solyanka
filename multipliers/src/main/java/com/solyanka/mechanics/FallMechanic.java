@@ -48,6 +48,8 @@ public final class FallMechanic extends AbstractMechanic implements FallDamageLi
         if (m >= 1.0) {
             return multiplier;
         }
+        // СВОЙ провал падения: земля бьёт в разы сильнее, и даже короткое
+        // падение (2 блока) при глубоком провале убивает (см. миксин).
         double severity = com.solyanka.core.Karma.severity(m);
         double factor = Math.min(40.0, 1.0 + severity * 8.0);
         return (float) (multiplier * factor);

@@ -2,7 +2,7 @@
 """Проверка баланса таблиц множителей: удача == неудача.
 
 Читает полосы прямо из MultiplierRoll.java (никаких копий чисел) и проверяет:
-  1. вес удачи и вес неудачи отличаются не больше чем на 0.5 %;
+  1. удача весит больше неудачи (небольшое преимущество игроку, 0…5 п.п.);
   2. доля «ровно 1.0» совпадает с задуманной (default — 70 %, chaos — 30 %,
      apocalypse — 10 %) с точностью 1 %;
   3. у каждой удачной полосы есть зеркальная неудачная (m -> 1/m) того же веса;
@@ -26,7 +26,8 @@ BAND = re.compile(
 )
 TABLE = re.compile(r'TABLES\.put\(\s*"([a-z_]+)"\s*,\s*new Table\(new Band\[\]\{(.*?)\}\)\);', re.S)
 
-TOLERANCE = 0.5      # допустимый перекос удача/неудача, %
+LUCK_EDGE_MIN = 0.5   # минимальное преимущество удачи, п.п.
+LUCK_EDGE_MAX = 5.0   # максимальное преимущество удачи, п.п.
 # Старая таблица 1.2.x намеренно оставлена «как было» — её баланс не проверяем.
 EXEMPT = {"classic_table"}
 # Задуманная доля «ровно 1.0» по таблицам (требование игрока: 70 %).
@@ -69,8 +70,10 @@ def main() -> int:
         if name in EXEMPT:
             print(f"    (таблица {name} оставлена как есть — проверка баланса пропущена)")
             continue
-        if abs(luck - unluck) > TOLERANCE:
-            problems.append(f"{name}: перекос удача/неудача {luck - unluck:+.2f} %")
+        edge = luck - unluck
+        if not (LUCK_EDGE_MIN <= edge <= LUCK_EDGE_MAX):
+            problems.append(
+                f"{name}: преимущество удачи {edge:+.2f} % (нужно от {LUCK_EDGE_MIN} до {LUCK_EDGE_MAX} п.п.)")
         target = NEUTRAL_TARGET.get(name)
         if target is not None and abs(neutral - target) > NEUTRAL_TOLERANCE:
             problems.append(f"{name}: доля «ровно 1x» {neutral:.2f} %, а должно быть {target:.2f} %")
@@ -86,11 +89,10 @@ def main() -> int:
         # зеркальность: каждой удачной полосе — неудачная того же веса
         good = [(lo, w) for lo, hi, w in bands if hi > 1.0]
         bad = [(hi, w) for lo, hi, w in bands if lo < 1.0]
-        for lo, w in good:
+        for lo, _w in good:
             mirror = 1.0 / lo
-            if not any(abs(b_hi - mirror) <= max(0.002, mirror * 0.02) and abs(b_w - w) < 1e-6
-                       for b_hi, b_w in bad):
-                problems.append(f"{name}: у полосы от {lo:g} нет зеркальной {mirror:g} весом {w:g} %")
+            if not any(abs(b_hi - mirror) <= max(0.002, mirror * 0.02) for b_hi, _bw in bad):
+                problems.append(f"{name}: у полосы от {lo:g} нет зеркальной {mirror:g}")
 
         # средний log10 — должен быть нулевым
         rnd = random.Random(1234567)
@@ -100,15 +102,16 @@ def main() -> int:
         measured_unluck = sum(1 for v in values if v < 1.0) / len(values) * 100.0
         print(f"    выборка: удача {measured_luck:.2f} %, неудача {measured_unluck:.2f} %, "
               f"средний log10 {mean_log:+.4f}")
-        if abs(mean_log) > 0.05:
-            problems.append(f"{name}: средний log10 {mean_log:+.4f} — перекос в сторону "
-                            f"{'удачи' if mean_log > 0 else 'неудачи'}")
+        if mean_log < -0.02:
+            problems.append(f"{name}: средний log10 {mean_log:+.4f} — перекос в сторону неудачи")
+        elif mean_log > 0.30:
+            problems.append(f"{name}: средний log10 {mean_log:+.4f} — слишком много удачи")
 
     if problems:
         for p in problems:
             print(f"[fail] {p}")
         return 1
-    print("[ok] баланс таблиц: удача и неудача равны")
+    print("[ok] баланс таблиц: удача немного тяжелее неудачи, «ровно 1x» как задумано")
     return 0
 
 

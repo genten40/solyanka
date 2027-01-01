@@ -35,6 +35,8 @@ public final class IncomingDamageMechanic extends AbstractMechanic implements In
             if (!penaltiesOn()) {
                 return amount;
             }
+            // СВОЙ провал входящего урона: обратная полярность — удар по
+            // игроку проходит глубже (до C34_maxIncrease раз).
             double maxIncrease = Math.max(1.0, cfgDouble("mechanics.C34_maxIncrease"));
             factor = Math.min(maxIncrease, 1.0 / Math.max(m, com.solyanka.core.MultiplierRoll.MIN));
         }

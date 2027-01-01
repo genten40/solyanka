@@ -17,6 +17,7 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-01 «Копание блока».
@@ -41,16 +42,21 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
         }
         double minToBreak = cfgDouble("mechanics.C01_minMultiplierToBreak");
         if (m <= minToBreak) {
-            // Блок не ломается вообще (ТЗ: «При m ≤ 0.05 блок не ломается»),
-            // а кирка отскакивает в игрока — неудача не «нейтральна».
-            Karma.hurt(player, m, 1.2);
+            // СВОЙ провал копания: блок устоял, а кирка высекла искру и
+            // затупилась. Инструмент — главный ресурс шахтёра, его и теряем.
+            Mishap.wearMainHand(player, m, 2.0);
+            Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND, 0.35f, 0.6f);
             return false;
         }
         if (m < 1.0) {
             if (!LootScale.rollDropChance(world.random, m)) {
                 DropSuppression.suppress();
-                // Осколки бьют по незащищённым рукам.
-                Karma.hurt(player, m, 0.8);
+                // Крошка съедает кромку, а пыль летит в глаза.
+                Mishap.wearMainHand(player, m, 1.0);
+                Mishap.dust(player);
+                if (m <= 0.05) {
+                    Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 40, 0);
+                }
             }
             return true;
         }

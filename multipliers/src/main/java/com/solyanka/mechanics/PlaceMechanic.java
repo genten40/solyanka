@@ -20,6 +20,7 @@ import net.minecraft.util.math.Direction;
 import java.util.ArrayList;
 import java.util.List;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-05 «Постановка блока».
@@ -51,8 +52,18 @@ public final class PlaceMechanic extends AbstractMechanic implements BlockUseLis
         }
         if (m < 1.0) {
             if (world.random.nextDouble() < 1.0 - m) {
-                // Блок не ставится — и бьёт по пальцам.
-                Karma.hurt(player, m, 0.9);
+                // СВОЙ провал постройки: руки дрогнули, и блок встал не туда,
+                // куда целились (соседняя клетка).
+                BlockPos target = hit.getBlockPos().offset(hit.getSide());
+                BlockPos crooked = target.add(world.random.nextInt(3) - 1, 0, world.random.nextInt(3) - 1);
+                if (!crooked.equals(target) && world.getBlockState(crooked).isAir()
+                        && BlockOps.canModify(world, player, crooked)) {
+                    world.setBlockState(crooked, blockItem.getBlock().getDefaultState(), 3);
+                    if (!player.getAbilities().creativeMode) {
+                        ItemHelper.consume(player, blockItem, 1);
+                    }
+                    Mishap.sound(player, net.minecraft.sound.SoundEvents.BLOCK_STONE_PLACE, 0.6f, 0.7f);
+                }
                 return ActionResult.SUCCESS;
             }
             return ActionResult.PASS;

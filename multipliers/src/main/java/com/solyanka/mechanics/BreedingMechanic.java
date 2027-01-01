@@ -4,6 +4,7 @@ import com.solyanka.core.MultiplierCore;
 import com.solyanka.registry.AbstractMechanic;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-10 «Размножение животных».
@@ -24,8 +25,15 @@ public final class BreedingMechanic extends AbstractMechanic {
     public static int extraBabies(ServerPlayerEntity player, int maxBabies) {
         double m = MultiplierCore.roll(player, "C-10");
         if (m < 1.0) {
-            // Животные не только не размножились, но и лягнули.
-            Karma.hurt(player, m, 1.5);
+            // СВОЙ провал размножения: животные испугались и лягнули того,
+            // кто их свёл.
+            net.minecraft.entity.passive.AnimalEntity animal =
+                    Mishap.nearest(player, net.minecraft.entity.passive.AnimalEntity.class, 5.0);
+            if (animal != null) {
+                Mishap.bite(player, animal, m, 1.2);
+            } else {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 40, 0);
+            }
             return 0;
         }
         if (m == 1.0) {

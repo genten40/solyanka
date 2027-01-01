@@ -9,6 +9,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-15 «Печка и варочная стойка».
@@ -50,8 +51,16 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
             // Неудача: печь «остывает» — прогресс откатывается.
             if (penaltiesOn()) {
                 FurnaceAccelerator.slow(world, pos, 1, ticks);
-                // Схватился за горячую печь.
-                Karma.hurt(player, m, 1.5);
+                // СВОЙ провал печи: перекалил — один предмет в топке сгорел.
+                for (int slot = 0; slot <= 2; slot++) {
+                    net.minecraft.item.ItemStack stack = inventory.getStack(slot);
+                    if (!stack.isEmpty()) {
+                        stack.decrement(1);
+                        inventory.markDirty();
+                        break;
+                    }
+                }
+                Mishap.damage(player, m, 1.2, world.getDamageSources().hotFloor());
             }
             return;
         }

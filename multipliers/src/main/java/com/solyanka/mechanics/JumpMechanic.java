@@ -7,6 +7,7 @@ import com.solyanka.registry.trigger.PlayerTickListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-27 «Прыжок».
@@ -36,6 +37,11 @@ public final class JumpMechanic extends AbstractMechanic implements PlayerTickLi
         if (velocity.y <= 0.05) {
             return;
         }
+        // Прыжок — самое частое действие в игре; чтобы «иксы» не сыпались
+        // на каждый прыжок, бросок не чаще раза в 2 секунды.
+        if (!PlayerState.tryCooldown(player, "C27roll", 40)) {
+            return;
+        }
         double m = roll(player);
         if (m == 1.0) {
             return;
@@ -49,8 +55,8 @@ public final class JumpMechanic extends AbstractMechanic implements PlayerTickLi
         } else {
             player.setVelocity(velocity.x, velocity.y * Math.max(m, 0.15), velocity.z);
             player.velocityModified = true;
-            // Приземлился неудачно — подвернул ногу.
-            Karma.hurt(player, m, 0.5);
+            // СВОЙ провал прыжка: приземлился на подвернутую ногу.
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 60, 0);
         }
     }
 }

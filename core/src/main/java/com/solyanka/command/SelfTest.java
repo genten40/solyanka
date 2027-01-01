@@ -196,9 +196,11 @@ public final class SelfTest {
                 com.solyanka.core.MultiplierRoll.balanceOf(table);
         if ("classic_table".equals(table)) {
             ok.add("баланс: таблица classic_table (как в 1.2.x, 80 % бросков — ровно 1x)");
-        } else if (Math.abs(balance.skew()) > 0.51) {
+        } else if (balance.skew() < 0.0 || balance.skew() > 5.0) {
+            // Удача должна весить больше неудачи, но не более чем на 5 п.п.
             fail.add(String.format(
-                    "баланс: перекос %.2f %% — удача %.2f %%, неудача %.2f %% (%s)",
+                    "баланс: преимущество удачи %.2f п.п. вне диапазона 0…5 — "
+                            + "удача %.2f %%, неудача %.2f %% (%s)",
                     balance.skew(), balance.luck(), balance.unluck(), table));
         } else {
             ok.add(String.format(
@@ -213,6 +215,10 @@ public final class SelfTest {
             case "classic_table" -> 80.0;
             default -> 70.0;
         };
+        boolean luckEdge = balance.luck() > balance.unluck();
+        (luckEdge ? ok : fail).add(String.format(
+                "преимущество удачи: удача %.2f %% > неудача %.2f %% — %s",
+                balance.luck(), balance.unluck(), luckEdge ? "есть" : "НЕТ"));
         double neutralDiff = Math.abs(balance.neutral() - expectedNeutral);
         (neutralDiff <= 1.0 ? ok : fail).add(String.format(
                 "ровно 1x: %.2f %% (ожидалось %.0f %%)", balance.neutral(), expectedNeutral));
@@ -231,9 +237,9 @@ public final class SelfTest {
                 : "неудача: штрафы выключены — при m < 1 механики просто не дают бонуса");
 
         // 13. «Карма»: неудача обязана вредить игроку напрямую.
-        boolean karma = ConfigManager.get().getBool("balance.karma");
+        boolean karma = ConfigManager.get().getBool("balance.mishaps");
         if (!karma) {
-            ok.add("карма: прямой урон выключен (balance.karma=false)");
+            ok.add("провалы: выключены (balance.mishaps=false)");
         } else {
             float light = com.solyanka.core.Karma.damage(0.5, 1.0);
             float heavy = com.solyanka.core.Karma.damage(0.05, 1.0);
@@ -241,7 +247,7 @@ public final class SelfTest {
             boolean grows = light > 0.0f && light < heavy && heavy < lethal;
             boolean deadly = com.solyanka.core.Karma.damage(0.001, 4.0) >= 20.0f;
             (grows && deadly ? ok : fail).add(String.format(
-                    "карма: урон растёт с провалом (0.5x → %.1f, 0.05x → %.1f, 0.001x → %.1f), "
+                    "провалы: сила урона растёт с провалом (0.5x → %.1f, 0.05x → %.1f, 0.001x → %.1f), "
                             + "глубокий провал смертелен: %s",
                     light, heavy, lethal, deadly ? "да" : "НЕТ"));
         }
@@ -255,6 +261,42 @@ public final class SelfTest {
         (extremes ? ok : fail).add(String.format(
                 "края: 100x — %.2f %%, 1000x — %.2f %%, 0.01x — %.2f %%, 0.001x — %.2f %% (%s)",
                 epic, myth, doom, curse, table));
+
+        // 15. Проверка «на живом»: 200 000 настоящих бросков.
+        int samples = 200_000;
+        int neutral = 0;
+        int above = 0;
+        int below = 0;
+        net.minecraft.util.math.random.Random simRandom =
+                net.minecraft.util.math.random.Random.create(20260101L);
+        for (int i = 0; i < samples; i++) {
+            double value = MultiplierRoll.roll(simRandom, table);
+            if (value == 1.0) {
+                neutral++;
+            } else if (value > 1.0) {
+                above++;
+            } else {
+                below++;
+            }
+        }
+        double measuredNeutral = neutral * 100.0 / samples;
+        double measuredAbove = above * 100.0 / samples;
+        double measuredBelow = below * 100.0 / samples;
+        boolean measuredOk = Math.abs(measuredNeutral - expectedNeutral) <= 1.0
+                && measuredAbove > measuredBelow;
+        (measuredOk ? ok : fail).add(String.format(
+                "проверка 200 000 бросков: ровно 1x %.2f %%, больше %.2f %%, меньше %.2f %%",
+                measuredNeutral, measuredAbove, measuredBelow));
+
+        // 16. Реальная статистика сервера (если уже играли).
+        long realRolls = com.solyanka.core.Stats.total();
+        if (realRolls >= 100) {
+            double realNeutral = com.solyanka.core.Stats.neutralPercent();
+            ok.add(String.format("ваши броски: %d, из них ровно 1x %.2f %%",
+                    realRolls, realNeutral));
+        } else {
+            ok.add("ваши броски: пока мало данных (нужно 100+)");
+        }
 
         // 7. Модули и механики.
         int loadedModules = ModuleRegistry.ids().size();

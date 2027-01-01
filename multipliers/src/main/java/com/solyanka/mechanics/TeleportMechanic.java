@@ -14,6 +14,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-23 «Телепортация (эндер-перл / хорус)».
@@ -69,7 +70,8 @@ public final class TeleportMechanic extends AbstractMechanic implements ItemUseL
             double up = Math.min(24.0, 3.0 + 4.0 * Karma.severity(m));
             player.requestTeleport(destination.x, destination.y + up, destination.z);
             player.fallDistance = 0.0f;
-            Karma.hurt(player, m, 2.0);
+            // СВОЙ провал переноса: точка в небе, дальше — честное падение.
+            Mishap.damage(player, m, 2.0, world.getDamageSources().fall());
         }
         if (pearl) {
             player.damage(world.getDamageSources().fall(), 5.0f);

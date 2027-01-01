@@ -195,8 +195,12 @@ public final class SolyankaCommand {
                 com.solyanka.core.MultiplierRoll.chanceAtLeast(table, 100.0),
                 com.solyanka.core.MultiplierRoll.chanceBelow(table, 0.01))), false);
         source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
-                "  §cкарма §7(прямой урон): %s§7   за 0.5x §f%.1f§7, за 0.05x §f%.1f§7, за 0.001x §f%.1f §7HP",
-                ConfigManager.get().getBool("balance.karma") ? "§aвкл" : "§cвыкл",
+                "  §7фактически на этом сервере (§f%d§7 бросков): §fровно 1x %.2f %%§7, "
+                        + "больше §f%d§7, меньше §f%d§7",
+                Stats.total(), Stats.neutralPercent(), Stats.aboveOne(), Stats.belowOne())), false);
+        source.sendFeedback(() -> SolyankaText.of(String.format(Locale.ROOT,
+                "  §cпровалы §7(свой вред у каждой механики): %s§7   сила урона: 0.5x §f%.1f§7, 0.05x §f%.1f§7, 0.001x §f%.1f §7HP",
+                ConfigManager.get().getBool("balance.mishaps") ? "§aвкл" : "§cвыкл",
                 com.solyanka.core.Karma.damage(0.5, 2.0),
                 com.solyanka.core.Karma.damage(0.05, 2.0),
                 com.solyanka.core.Karma.damage(0.001, 2.0))), false);

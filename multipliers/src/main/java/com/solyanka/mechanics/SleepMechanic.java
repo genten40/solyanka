@@ -8,6 +8,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-35 «Сон».
@@ -43,8 +44,10 @@ public final class SleepMechanic extends AbstractMechanic implements PlayerTickL
                     false, true, true));
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 160, 0,
                     false, true, true));
-            // Кошмар: проснулся в холодном поту и с разбитым лицом.
-            Karma.hurt(player, m, 2.0);
+            // СВОЙ провал сна: кошмар будит — сон не засчитан, тьма и слабость.
+            player.wakeUp(true, false);
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.DARKNESS, m, 120, 0);
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 200, 0);
             return;
         }
         if (m == 1.0) {

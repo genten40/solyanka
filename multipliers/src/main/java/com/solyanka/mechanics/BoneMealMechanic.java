@@ -14,6 +14,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-30 «Костная мука»: радиус действия увеличивается с множителем
@@ -41,8 +42,9 @@ public final class BoneMealMechanic extends AbstractMechanic implements BlockUse
         }
         if (m < 1.0) {
             if (penaltiesOn()) {
-                // Мука не разлетелась, зато обожгла лицо.
-                Karma.hurt(player, m, 0.6);
+                // СВОЙ провал костной муки: пыль улетела впустую, роста нет.
+                Mishap.dust(player);
+                Mishap.particles(player, net.minecraft.particle.ParticleTypes.LARGE_SMOKE, 5);
             }
             return ActionResult.PASS;
         }

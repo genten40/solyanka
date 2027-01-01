@@ -13,6 +13,7 @@ import net.minecraft.world.RaycastContext;
 
 import java.util.UUID;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-06 «Плавание».
@@ -53,11 +54,15 @@ public final class SwimMechanic extends AbstractMechanic implements PlayerTickLi
             PlayerState.applyTemporaryAttributeModifier(player, EntityAttributes.GENERIC_MOVEMENT_SPEED, SPEED_MODIFIER,
                     "solyanka_swim", slow - 1.0, EntityAttributeModifier.Operation.MULTIPLY_TOTAL, boostTicks);
             PlayerState.set(player, "C06_boost", slow, boostTicks);
-            // Вода «тяжёлая»: свело ногу, воздуха нет — реальный риск утонуть.
+            // СВОЙ провал плавания: свело ногу, воздух выбило — можно утонуть.
             if (player.isTouchingWater()) {
-                player.setAir(Math.min(player.getAir(), 20));
+                player.setAir(0);
             }
-            Karma.hurt(player, m, 1.5);
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.SLOWNESS, m, 60, 1);
+            if (m <= 0.05) {
+                Mishap.damage(player, m, 1.5,
+                        ((ServerWorld) player.getWorld()).getDamageSources().drown());
+            }
             return;
         }
         double cap = Math.max(1.0, cfgDouble("mechanics.C06_maxSpeedMultiplier"));

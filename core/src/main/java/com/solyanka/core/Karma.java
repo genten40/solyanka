@@ -33,10 +33,15 @@ import net.minecraft.util.Formatting;
  * 0.5 → 0.32·base, 0.2 → 1.18·base, 0.05 → 2.96·base,
  * 0.01 → 5.66·base, 0.001 → 10.4·base, 0.0001 → 16·base.
  *
- * <p>Верхняя граница — {@code balance.karmaCap} (по умолчанию 40 = две полоски
+ * <p>Верхняя граница — {@code balance.mishapCap} (по умолчанию 40 = две полоски
  * здоровья): даже самое глубокое падение не наносит абсурдный урон, но
- * незащищённого игрока убивает. Множитель силы — {@code balance.karmaScale}.
- * Полный выключатель — {@code balance.karma = false}.
+ * незащищённого игрока убивает. Множитель силы — {@code balance.mishapScale}.
+ * Полный выключатель — {@code balance.mishaps = false}.
+ *
+ * <p><b>Важно:</b> сам по себе «кармический разряд» — не универсальное
+ * наказание. У каждой механики свой провал (см. {@link Mishap}): у одной
+ * тупится кирка, у другой рвётся крыло, у третьей зелье травит. Здесь живёт
+ * только <i>арифметика</i> урона, когда урон уместен по смыслу действия.
  *
  * <p>Класс также отвечает за «событийность» крайних значений:
  * {@link #react(ServerPlayerEntity, double)} вызывается на каждый свежий бросок
@@ -57,9 +62,9 @@ public final class Karma {
     private Karma() {
     }
 
-    /** Включён ли прямой урон за неудачу. */
+    /** Включены ли последствия провала (уникальные провалы + урон). */
     public static boolean enabled() {
-        return ConfigManager.get().getBool("balance.karma");
+        return ConfigManager.get().getBool("balance.mishaps");
     }
 
     // ------------------------------------------------------------------
@@ -85,15 +90,15 @@ public final class Karma {
      * @param base «вес» наказания конкретной механики (1 — царапина, 8 — взрыв)
      */
     public static float damage(double m, double base) {
-        if (!enabled() || base <= 0.0) {
+        if (base <= 0.0) {
             return 0.0f;
         }
         double sev = severity(m);
         if (sev <= 0.0) {
             return 0.0f;
         }
-        double scale = Math.max(0.0, cfgDouble("balance.karmaScale", 1.0));
-        double cap = Math.max(1.0, cfgDouble("balance.karmaCap", 40.0));
+        double scale = Math.max(0.0, cfgAny(new String[]{"balance.mishapScale", "balance.karmaScale"}, 1.0));
+        double cap = Math.max(1.0, cfgAny(new String[]{"balance.mishapCap", "balance.karmaCap"}, 40.0));
         double dmg = base * Math.pow(sev, 1.5) * 2.0 * scale;
         return (float) Math.min(cap, dmg);
     }
@@ -289,9 +294,16 @@ public final class Karma {
     }
 
     private static double cfgDouble(String key, double fallback) {
-        if (!ConfigManager.get().has(key)) {
-            return fallback;
+        return cfgAny(new String[]{key}, fallback);
+    }
+
+    /** Первый существующий ключ из списка (новое имя, затем старое). */
+    private static double cfgAny(String[] keys, double fallback) {
+        for (String key : keys) {
+            if (ConfigManager.get().has(key)) {
+                return ConfigManager.get().getDouble(key);
+            }
         }
-        return ConfigManager.get().getDouble(key);
+        return fallback;
     }
 }

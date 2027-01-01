@@ -8,6 +8,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.UUID;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-28 «Передвижение»: скорость бега/ходьбы умножается на выпавший множитель
@@ -48,8 +49,9 @@ public final class MovementMechanic extends AbstractMechanic implements PlayerTi
                 return;
             }
             factor = Math.max(Math.max(0.1, cfgDouble("mechanics.C28_minFactor")), m);
-            // Ноги заплелись: спотыкание стоит здоровья.
-            Karma.hurt(player, m, 0.5);
+            // СВОЙ провал ходьбы: ноги заплелись — рывок в сторону.
+            Mishap.stumble(player, 0.12 + 0.05 * Karma.severity(m));
+            Mishap.dust(player);
         }
         PlayerState.applyTemporaryAttributeModifier(player,
                 net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED,

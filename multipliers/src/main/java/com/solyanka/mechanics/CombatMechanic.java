@@ -43,7 +43,9 @@ public final class CombatMechanic extends AbstractMechanic implements AttackList
             ServerWorld world = (ServerWorld) player.getWorld();
             TickQueue.submit(() -> RollContext.runInternal(() -> {
                 if (player.isAlive()) {
-                    player.damage(world.getDamageSources().generic(), reflected);
+                    // СВОЙ провал удара: моб успевает достать в ответ —
+                    // урон засчитывается как его атака (работает броня и щит).
+                    player.damage(world.getDamageSources().mobAttack(target), reflected);
                 }
             }));
         }

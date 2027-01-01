@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.DropListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-08 «Лут с мобов»: количество выпадающих предметов умножается на m
@@ -26,8 +27,10 @@ public final class MobLootMechanic extends AbstractMechanic implements DropListe
             return 1.0;
         }
         if (m < 1.0) {
-            // Добыча пропала — и расплата: неудача не бывает «пустой».
-            Karma.hurt(player, m, 1.0);
+            // СВОЙ провал лута: моб умер с проклятием — лута нет, а слабость
+            // осталась на игроке (души уходят вверх).
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.WEAKNESS, m, 100, 0);
+            Mishap.particles(player, net.minecraft.particle.ParticleTypes.SOUL, 10);
         }
         return Math.min(m, 1024.0);
     }

@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.DropListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-02 «Дроп с блока»: количество предметов умножается на m (кап 1024,
@@ -27,8 +28,11 @@ public final class BlockDropMechanic extends AbstractMechanic implements DropLis
         }
         int cap = Math.max(1, cfgInt("mechanics.C02_dropCap"));
         if (m < 1.0) {
-            // Добыча пропала — и расплата: неудача не бывает «пустой».
-            Karma.hurt(player, m, 0.7);
+            // СВОЙ провал добычи: всё рассыпалось в пыль — и пыль летит в лицо.
+            Mishap.dust(player);
+            if (m <= 0.05) {
+                Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 30, 0);
+            }
         }
         return Math.min(m, cap);
     }

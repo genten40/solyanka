@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.DropListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-29 «Стрижка овец»: количество шерсти умножается на m (кап 1024).
@@ -26,8 +27,13 @@ public final class ShearingMechanic extends AbstractMechanic implements DropList
             return 1.0;
         }
         if (m < 1.0) {
-            // Добыча пропала — и расплата: неудача не бывает «пустой».
-            Karma.hurt(player, m, 2.5);
+            // СВОЙ провал стрижки: ножницы затупились о шерсть, а овца боднула.
+            Mishap.wearMainHand(player, m, 3.0);
+            net.minecraft.entity.passive.SheepEntity sheep =
+                    Mishap.nearest(player, net.minecraft.entity.passive.SheepEntity.class, 4.0);
+            if (sheep != null) {
+                Mishap.bite(player, sheep, m, 1.0);
+            }
         }
         return Math.min(m, 1024.0);
     }

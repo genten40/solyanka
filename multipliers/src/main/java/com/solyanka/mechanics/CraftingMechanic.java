@@ -5,6 +5,7 @@ import com.solyanka.registry.trigger.TransferListener;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-14 «Крафт».
@@ -33,8 +34,13 @@ public final class CraftingMechanic extends AbstractMechanic implements Transfer
             // Неудача: результат крафта испорчен (как и в торговле, C-22).
             if (penaltiesOn() && player.getRandom().nextDouble() < 1.0 - m) {
                 result.setCount(0);
-                // Испорченная работа — порез.
-                Karma.hurt(player, m, 1.0);
+                // СВОЙ провал крафта: работа испорчена, при глубоком провале
+                // в брак уходит ещё один ингредиент.
+                Mishap.particles(player, net.minecraft.particle.ParticleTypes.CRIT, 10);
+                if (m <= 0.05) {
+                    Mishap.spoilOne(player,
+                            player.getInventory().getStack(player.getRandom().nextInt(36)));
+                }
             }
             return;
         }

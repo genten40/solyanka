@@ -5,6 +5,7 @@ import com.solyanka.registry.trigger.AttackListener;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-13 «Критический удар».
@@ -22,8 +23,10 @@ public final class CritMechanic extends AbstractMechanic implements AttackListen
     @Override
     public float modifyAttackDamage(ServerPlayerEntity player, LivingEntity target, float damage, double m) {
         if (m < 1.0) {
+            // СВОЙ провал крита: замах сорвался — удар слабее, оружие тупится.
             if (damage > 0.0f) {
-                Karma.hurt(player, m, 0.6);
+                Mishap.wearMainHand(player, m, 1.0);
+                return damage * 0.85f;
             }
             return damage;
         }

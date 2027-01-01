@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.ExperienceListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-33 «Точило»: возвращаемый опыт умножается на m (кап 10000).
@@ -29,8 +30,10 @@ public final class GrindstoneMechanic extends AbstractMechanic implements Experi
             return amount;
         }
         if (m < 1.0) {
-            // Камень точила сорвался с крепления.
-            Karma.hurt(player, m, 0.5);
+            // СВОЙ провал точила: искры и каменная пыль — опыт не вернулся,
+            // а в глаза прилетело.
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.BLINDNESS, m, 25, 0);
+            Mishap.particles(player, net.minecraft.particle.ParticleTypes.CRIT, 8);
         }
         int cap = Math.max(1, cfgInt("mechanics.C07_xpCap"));
         long scaled = Math.round(amount * m);

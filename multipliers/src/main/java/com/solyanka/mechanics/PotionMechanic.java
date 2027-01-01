@@ -5,6 +5,7 @@ import com.solyanka.registry.trigger.EffectListener;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-11 «Зелья».
@@ -26,8 +27,9 @@ public final class PotionMechanic extends AbstractMechanic implements EffectList
             return effect;
         }
         if (m < 1.0 && penaltiesOn()) {
-            // Зелье «пшикнуло» — не помогло и обожгло.
-            Karma.hurt(player, m, 1.2);
+            // СВОЙ провал зелья: варка испорчена — вместо пользы яд и тошнота.
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.POISON, m, 100, 0);
+            Mishap.effect(player, net.minecraft.entity.effect.StatusEffects.NAUSEA, m, 80, 0);
         }
         long maxTicks = (long) Math.max(1, cfgInt("mechanics.C11_maxDurationHours")) * 3600L * 20L;
         long duration = Math.round(effect.getDuration() * m);

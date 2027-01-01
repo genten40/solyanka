@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.ShieldListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-20 «Блокирование щитом».
@@ -35,8 +36,9 @@ public final class ShieldMechanic extends AbstractMechanic implements ShieldList
             }
             double maxWear = Math.max(1.0, cfgDouble("mechanics.C20_maxWear"));
             factor = Math.min(maxWear, 1.0 / Math.max(m, com.solyanka.core.MultiplierRoll.MIN));
-            // Щит не удержал — удар прошёл по руке.
-            Karma.hurt(player, m, 1.5);
+            // СВОЙ провал щита: он не удержал удар и трещит — при глубоком
+            // провале разлетается в щепки прямо в руке.
+            Mishap.wear(player, net.minecraft.entity.EquipmentSlot.OFFHAND, m, 4.0);
         }
         return (float) Math.min(Math.max(blockedDamage * factor, 0.0), cap);
     }

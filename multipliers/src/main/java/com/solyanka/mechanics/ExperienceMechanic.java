@@ -4,6 +4,7 @@ import com.solyanka.registry.AbstractMechanic;
 import com.solyanka.registry.trigger.ExperienceListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-07 «Опыт».
@@ -30,7 +31,9 @@ public final class ExperienceMechanic extends AbstractMechanic implements Experi
             return amount;
         }
         if (m < 1.0) {
-            Karma.hurt(player, m, 0.5);
+            // СВОЙ провал опыта: орб рассыпался, и часть накопленного опыта
+            // утекает сквозь пальцы (теряются очки, а не здоровье).
+            Mishap.loseExperience(player, m, 3.0);
         }
         int cap = Math.max(1, cfgInt("mechanics.C07_xpCap"));
         long scaled = Math.round(amount * m);

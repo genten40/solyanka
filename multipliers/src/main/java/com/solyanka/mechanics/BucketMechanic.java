@@ -17,6 +17,7 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-31 «Вёдра»: при m &gt; 1 рядом с точкой использования создаётся несколько
@@ -57,8 +58,13 @@ public final class BucketMechanic extends AbstractMechanic implements BlockUseLi
             world.playSound(null, hit.getBlockPos(),
                     net.minecraft.sound.SoundEvents.ITEM_BUCKET_EMPTY,
                     net.minecraft.sound.SoundCategory.PLAYERS, 0.6f, 0.7f);
-            // Опрокинул ведро на себя: лава обжигает сильнее воды.
-            Karma.hurt(player, m, lava ? 4.0 : 1.0);
+            // СВОЙ провал ведра: содержимое вылилось на самого игрока.
+            if (lava) {
+                Mishap.damage(player, m, 4.0, world.getDamageSources().lava());
+                Mishap.setOnFire(player, m);
+            } else {
+                Mishap.damage(player, m, 1.0, world.getDamageSources().drown());
+            }
             return ActionResult.FAIL;
         }
         if (m == 1.0) {

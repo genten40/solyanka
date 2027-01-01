@@ -33,18 +33,18 @@ public final class ShootingMechanic extends AbstractMechanic implements Shooting
             return;
         }
         if (m < 1.0) {
-            // Неудача: тетива срывается — стрела уходит не вперёд, а в самого
-            // стрелка. Урон — «кармический»: 0.01x убивает, 0.5x только ранит.
+            // СВОЙ провал выстрела: тетива срывается — стрела уходит не вперёд,
+            // а в самого стрелка (0.01x убивает, 0.5x только ранит).
             double base = Math.max(1.0, cfgDouble("mechanics.C18_selfDamageBase"));
             float selfDamage = Karma.damage(m, base);
             arrow.setDamage(selfDamage > 0.5f ? selfDamage : arrow.getDamage() * m);
             net.minecraft.util.math.Vec3d back = player.getRotationVec(1.0f).multiply(-1.6);
+            // Снимаем «свой» статус — иначе игра не даст стреле попасть в стрелка.
+            arrow.setOwner(null);
             arrow.setVelocity(back);
             arrow.velocityModified = true;
             arrow.setPos(player.getX() - back.x * 0.5, player.getY() + player.getStandingEyeHeight() - 0.2,
                     player.getZ() - back.z * 0.5);
-            // Тетива рассекла руку — немного урона гарантированно.
-            Karma.hurtLater(player, m, 1.5);
             return;
         }
         double cap = cfgDouble("mechanics.C18_maxDamage");

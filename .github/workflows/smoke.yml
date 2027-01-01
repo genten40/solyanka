@@ -34,7 +34,8 @@ jobs:
         run: python3 tools/check_roll_table.py
 
       - name: Проверка баланса (удача == неудача)
-        run: python3 tools/check_balance.py
+        run: python3 tools/check_mishaps.py
+          python3 tools/check_balance.py
 
       - name: Сборка (ядро + 4 модуля)
         run: ./gradlew build --no-daemon

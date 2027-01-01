@@ -11,6 +11,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-32 «Приручение»: шанс приручения умножается.
@@ -47,8 +48,9 @@ public final class TamingMechanic extends AbstractMechanic implements EntityUseL
             if (!player.getAbilities().creativeMode && held != null && !held.isEmpty()) {
                 held.decrement(1);
             }
-            // Животное испугалось и укусило.
-            Karma.hurt(player, m, 2.0);
+            // СВОЙ провал приручения: животное испугалось и укусило.
+            Mishap.bite(player, tameable, m, 1.5);
+            Mishap.sound(player, net.minecraft.sound.SoundEvents.ENTITY_WOLF_GROWL, 0.8f, 1.2f);
             return ActionResult.FAIL;
         }
         if (m == 1.0) {

@@ -12,6 +12,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-09 «Рост растений».
@@ -51,7 +52,9 @@ public final class PlantGrowthMechanic extends AbstractMechanic implements Block
             world.playSound(null, hit.getBlockPos(),
                     net.minecraft.sound.SoundEvents.BLOCK_FIRE_EXTINGUISH,
                     net.minecraft.sound.SoundCategory.PLAYERS, 0.7f, 0.8f);
-            Karma.hurt(player, m, 0.5);
+            // СВОЙ провал роста: мука сгорела в дыму — растение не выросло.
+            Mishap.particles(player, net.minecraft.particle.ParticleTypes.LARGE_SMOKE, 8);
+            Mishap.dust(player);
             return ActionResult.SUCCESS;
         }
         if (m == 1.0) {

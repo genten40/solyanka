@@ -5,6 +5,7 @@ import com.solyanka.registry.trigger.TransferListener;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-22 «Торговля».
@@ -34,8 +35,9 @@ public final class TradingMechanic extends AbstractMechanic implements TransferL
         if (m < 1.0) {
             if (player.getRandom().nextDouble() >= m) {
                 result.setCount(0);
-                // Житель не отдал товар — и двинул локтем.
-                Karma.hurt(player, m, 0.8);
+                // СВОЙ провал торговли: житель обиделся и захлопнул окно.
+                Mishap.particles(player, net.minecraft.particle.ParticleTypes.ANGRY_VILLAGER, 6);
+                Mishap.sound(player, net.minecraft.sound.SoundEvents.ENTITY_VILLAGER_NO, 0.9f, 1.0f);
             }
             return;
         }

@@ -9,6 +9,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.ArrayList;
 import java.util.List;
 import com.solyanka.core.Karma;
+import com.solyanka.core.Mishap;
 
 /**
  * C-24 «Зачарование в столе»: уровень полученной чары умножается на m
@@ -30,8 +31,9 @@ public final class EnchantingMechanic extends AbstractMechanic implements Enchan
             return entries;
         }
         if (m < 1.0) {
-            // Искры из стола зачарований бьют по рукам.
-            Karma.hurt(player, m, 0.8);
+            // СВОЙ провал зачарования: стол «съел» опыт — уровни сгорели впустую.
+            Mishap.loseExperience(player, m, 4.0);
+            Mishap.particles(player, net.minecraft.particle.ParticleTypes.WITCH, 12);
         }
         int cap = EnchantLimits.maxLevel();
         List<EnchantmentLevelEntry> result = new ArrayList<>(entries.size());

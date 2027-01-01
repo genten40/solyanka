@@ -53,6 +53,11 @@ public final class ActionbarNotifier {
                 .append(Text.literal(MultiplierRoll.format(m)).formatted(color, Formatting.BOLD))
                 .append(Text.literal(" "))
                 .append(mechanicName(mechanicId).copy().formatted(Formatting.DARK_GRAY));
+        if (m < 1.0) {
+            // У каждой механики свой провал — игрок видит, что именно случилось.
+            text.append(Text.literal(" — ").formatted(Formatting.DARK_GRAY))
+                    .append(failureText(mechanicId).copy().formatted(Formatting.DARK_RED));
+        }
 
         boolean sent = false;
         if (ConfigManager.get().getBool("multiplier.messages")) {
@@ -78,6 +83,15 @@ public final class ActionbarNotifier {
             LAST_NOTIFY_TICK.clear();
         }
         return false;
+    }
+
+    /** Что случилось при провале именно этой механики (solyanka.fail.<key>). */
+    public static Text failureText(String mechanicId) {
+        Mechanic mechanic = MechanicRegistry.byId(mechanicId);
+        if (mechanic == null) {
+            return Text.literal("не повезло");
+        }
+        return Text.translatable("solyanka.fail." + mechanic.configName());
     }
 
     /** Название механики из языковых файлов (solyanka.mechanic.<key>). */
