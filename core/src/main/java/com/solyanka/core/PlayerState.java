@@ -42,11 +42,23 @@ public final class PlayerState {
         }
     }
 
+    /** Выданный запас «жёлтых сердец» (поглощение) с истечением. */
+    private static final class YellowHearts {
+        float granted;
+        long expiresAtTick;
+
+        YellowHearts(float granted, long expiresAtTick) {
+            this.granted = granted;
+            this.expiresAtTick = expiresAtTick;
+        }
+    }
+
     /** Данные одного игрока. */
     private static final class Data {
         final Map<String, Long> cooldowns = new HashMap<>();
         final Map<String, Timed> values = new HashMap<>();
         final Map<UUID, TrackedModifier> attributeModifiers = new HashMap<>();
+        YellowHearts hearts;
     }
 
     private static final Map<UUID, Data> DATA = new HashMap<>();
@@ -155,6 +167,33 @@ public final class PlayerState {
                 new TrackedModifier(attribute, now(player) + Math.max(1, durationTicks)));
     }
 
+    /**
+     * Выдать «жёлтые сердца» (поглощение удара, C-34).
+     *
+     * <p>Почему не прибавка к максимуму здоровья: игрок попросил именно жёлтые
+     * сердца. В 1.20.1 {@code LivingEntity.setAbsorptionAmount(float)} только
+     * отсекает отрицательные значения и не зависит от эффекта Absorption
+     * (проверено по байткоду {@code minecraft-merged-1.20.1}), поэтому запас
+     * можно задать любым, а не «4 HP за уровень эффекта».
+     *
+     * <p>Запас не вечен: через {@code ticks} тиков мы снимаем ровно столько,
+     * сколько выдали, не трогая чужое поглощение (золотые яблоки и т.п.).
+     * Новый удачный удар заменяет запас, а не складывается с ним, — иначе
+     * за серию ударов набегали бы миллионы.
+     */
+    public static void grantYellowHearts(ServerPlayerEntity player, float amount, int ticks) {
+        if (amount <= 0.0f) {
+            return;
+        }
+        Data data = data(player);
+        if (data.hearts != null) {
+            // Снимаем прошлый запас, чтобы не складывать.
+            player.setAbsorptionAmount(Math.max(0.0f, player.getAbsorptionAmount() - data.hearts.granted));
+        }
+        player.setAbsorptionAmount(player.getAbsorptionAmount() + amount);
+        data.hearts = new YellowHearts(amount, now(player) + Math.max(20, ticks));
+    }
+
     /** Снять модификатор атрибута (если он был установлен). */
     public static void removeAttributeModifier(ServerPlayerEntity player, EntityAttribute attribute, UUID modifierId) {
         EntityAttributeInstance instance = player.getAttributeInstance(attribute);
@@ -188,12 +227,9 @@ public final class PlayerState {
                 modifiers.remove();
             }
         }
-        // Сердца (C-34) — это прибавка к МАКСИМУМУ здоровья. Когда она истекает,
-        // текущее здоровье может оказаться выше нового максимума — подрезаем,
-        // иначе игрок останется «сверхживым» без причины.
-        float maxHealth = player.getMaxHealth();
-        if (player.getHealth() > maxHealth) {
-            player.setHealth(maxHealth);
+        if (data.hearts != null && data.hearts.expiresAtTick <= current) {
+            player.setAbsorptionAmount(Math.max(0.0f, player.getAbsorptionAmount() - data.hearts.granted));
+            data.hearts = null;
         }
         Iterator<Map.Entry<String, Timed>> iterator = data.values.entrySet().iterator();
         while (iterator.hasNext()) {

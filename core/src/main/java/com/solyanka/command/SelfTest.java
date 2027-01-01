@@ -501,7 +501,7 @@ public final class SelfTest {
                             v10k, "0.001")
                     : String.format("скорость: не равна множителю (%.3f / %.5f)", v10k, v03));
 
-            // Сердца: настоящие, +m сердец (2m HP), без потолка.
+            // Сердца (1.7.1): жёлтые (поглощение), +m сердец = 2m HP, без потолка.
             double h100 = 0.0;
             double h10k = 0.0;
             boolean heartsLaw = false;
@@ -516,8 +516,55 @@ public final class SelfTest {
                 heartsLaw = false;
             }
             (heartsLaw ? ok : fail).add(heartsLaw
-                    ? String.format("сердца: +m настоящих сердец (100x → %.0f HP, 10000x → %.0f HP)", h100, h10k)
+                    ? String.format("сердца: +m жёлтых сердец (100x → %.0f HP, 10000x → %.0f HP)", h100, h10k)
                     : String.format("сердца: не по закону (%.1f / %.1f HP)", h100, h10k));
+
+            // Ведро (1.7.1): ровно множитель источников, а не «сколько влезло».
+            int b100 = 0;
+            int b10k = 0;
+            boolean bucketLaw = false;
+            try {
+                Class<?> bucket = Class.forName("com.solyanka.mechanics.BucketMechanic");
+                java.lang.reflect.Method sources = bucket.getMethod("sourceCount", double.class);
+                b100 = ((Number) sources.invoke(null, 100.0)).intValue();
+                b10k = ((Number) sources.invoke(null, 10000.0)).intValue();
+                bucketLaw = b100 == 100 && b10k == 10000;
+            } catch (Throwable t) {
+                bucketLaw = false;
+            }
+            (bucketLaw ? ok : fail).add(bucketLaw
+                    ? String.format("ведро: ровно множитель источников (100x → %d, 10000x → %d)", b100, b10k)
+                    : String.format("ведро: не равно множителю (%d / %d)", b100, b10k));
+
+            // Печь (1.7.1): ровно множитель ускорения.
+            int f100 = 0;
+            int f10k = 0;
+            boolean furnaceLaw = false;
+            try {
+                Class<?> furnace = Class.forName("com.solyanka.mechanics.FurnaceMechanic");
+                java.lang.reflect.Method factor = furnace.getMethod("factorFor", double.class);
+                f100 = ((Number) factor.invoke(null, 100.0)).intValue();
+                f10k = ((Number) factor.invoke(null, 10000.0)).intValue();
+                furnaceLaw = f100 == 100 && f10k == 10000;
+            } catch (Throwable t) {
+                furnaceLaw = false;
+            }
+            (furnaceLaw ? ok : fail).add(furnaceLaw
+                    ? String.format("печь: ровно множитель (100x → ×%d, 10000x → ×%d)", f100, f10k)
+                    : String.format("печь: не равна множителю (%d / %d)", f100, f10k));
+
+            // Крафт (1.7.1): один стак + излишки, поэтому 10 000 — это 10 000.
+            int c10k = 0;
+            boolean craftLaw = false;
+            try {
+                c10k = com.solyanka.core.Overflow.amount(10_000L, 16384);
+                craftLaw = c10k == 10_000;
+            } catch (Throwable t) {
+                craftLaw = false;
+            }
+            (craftLaw ? ok : fail).add(craftLaw
+                    ? String.format("крафт: излишки стаками — 10000x выдаёт %d предметов", c10k)
+                    : String.format("крафт: выдаёт только %d из 10000", c10k));
 
             // Падение: регенерация с 1.5x, уровень растёт до V.
             StringBuilder chain = new StringBuilder();

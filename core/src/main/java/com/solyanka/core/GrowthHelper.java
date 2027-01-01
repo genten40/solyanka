@@ -34,7 +34,7 @@ public final class GrowthHelper {
         }
         int grown = 0;
         int processed = 0;
-        int r = Math.min(radius, 32);
+        int r = Math.min(radius, BlockOps.maxShapeRadius());
         BlockPos.Mutable cursor = new BlockPos.Mutable();
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {

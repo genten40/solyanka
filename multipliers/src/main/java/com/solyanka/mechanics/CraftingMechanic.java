@@ -46,6 +46,8 @@ public final class CraftingMechanic extends AbstractMechanic implements Transfer
         }
         int cap = Math.max(1, cfgInt("mechanics.C14_cap"));
         long count = Math.round(result.getCount() * m);
-        result.setCount((int) Math.min(Math.max(count, 1L), Math.min(cap, result.getMaxCount() * 64L)));
+        // Один стак не больше getMaxCount(): излишки уходят в инвентарь стаками,
+        // иначе «10 000×» превращалось в «сколько влезло в один стак».
+        com.solyanka.core.Overflow.apply(player, result, count, cap);
     }
 }

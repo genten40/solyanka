@@ -142,8 +142,13 @@ public final class ConfigManager {
         changed |= upgradeDoubleChain(c, "mechanics.C14_cap", new double[]{1024.0}, 4096.0);
         changed |= upgradeIntChain(c, "mechanics.C22_cap", new int[]{1024}, 4096);
         changed |= upgradeIntChain(c, "mechanics.C21_healCap", new int[]{1024}, 1000000);
-        changed |= upgradeIntChain(c, "mechanics.C17_foodCap", new int[]{1024}, 100000);
+        changed |= upgradeIntChain(c, "mechanics.C17_foodCap", new int[]{1024, 100000}, 1000000);
         changed |= upgradeIntChain(c, "mechanics.C19_maxRadius", new int[]{32}, 1024);
+        changed |= upgradeIntChain(c, "mechanics.C09_maxBlocks", new int[]{256, 4096}, 16384);
+        changed |= upgradeIntChain(c, "mechanics.C15_maxFactor", new int[]{4096}, 10000);
+        changed |= upgradeIntChain(c, "mechanics.C31_maxSources", new int[]{16}, 10000);
+        changed |= upgradeDoubleChain(c, "mechanics.C14_cap", new double[]{1024.0, 4096.0}, 16384.0);
+        changed |= upgradeIntChain(c, "mechanics.C22_cap", new int[]{1024, 4096}, 16384);
         if (c.has("config.version")) {
             if (c.getInt("config.version") != SCHEMA_VERSION) {
                 c.setRaw("config.version", SCHEMA_VERSION);
@@ -241,7 +246,7 @@ public final class ConfigManager {
             c.setRaw("performance.blocksPerTick", 256);
         }
         if (c.getInt("performance.maxQueueBlocks") <= 0) {
-            c.setRaw("performance.maxQueueBlocks", 4096);
+            c.setRaw("performance.maxQueueBlocks", 16384);
         }
         if (c.getInt("smartMobs.smartRadius") < 16 || c.getInt("smartMobs.smartRadius") > 128) {
             c.setRaw("smartMobs.smartRadius", Math.min(Math.max(c.getInt("smartMobs.smartRadius"), 16), 128));

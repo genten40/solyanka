@@ -26,7 +26,9 @@ import com.solyanka.core.Mishap;
  *         N = clamp(round(m), 1, 4096) блоков; при m ≥ 500 — сфера
  *         радиусом до 10 блоков.
  *  m &lt; 1: блок ломается, но шанс дропа равен m; при m ≤ 0.05 блок не ломается.
- *  Кап: не более 4096 блоков за событие и не более blocksPerTick блоков за тик
+ *  Кап: только технический — mechanics.C01_maxBlocks, performance.maxQueueBlocks
+ *  и performance.maxShapeBlocks (по закону «ровно множитель»), не более
+ *  blocksPerTick блоков за тик
  *  (массовые операции идут через TickQueue, ТЗ раздел 8).
  */
 public final class MiningMechanic extends AbstractMechanic implements MiningListener {
@@ -67,7 +69,8 @@ public final class MiningMechanic extends AbstractMechanic implements MiningList
 
         int maxBlocks = Math.max(1, cfgInt("mechanics.C01_maxBlocks"));
         int queueCap = Math.max(1, ConfigManager.get().getInt("performance.maxQueueBlocks"));
-        int limit = Math.min(Math.min(maxBlocks, queueCap), 4096);
+        // Предел — только технический: потолок механики, очередь и форма.
+        int limit = Math.min(Math.min(maxBlocks, queueCap), BlockOps.shapeLimit());
 
         Direction direction = facing(player);
         int want = mineCount(m, limit);

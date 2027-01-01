@@ -16,8 +16,9 @@ import com.solyanka.core.Mishap;
  *
  * При заборе результата процесс ускоряется: {@link FurnaceAccelerator}
  * «подкручивает» прогресс плавки/варки в этом блоке на несколько секунд.
- * Множитель ускорения растёт логарифмически, чтобы 10000× не превращались
- * в мгновенную плавку всего содержимого.
+ * Ускорение — ровно множитель (закон 1.7.x): 100× плавит в 100 раз быстрее,
+ * 10000× — в 10 000 раз, но не дольше {@code mechanics.C15_maxAccelerationTicks}
+ * и не больше {@code mechanics.C15_maxFactor} за раз.
  */
 public final class FurnaceMechanic extends AbstractMechanic implements FurnaceListener {
 
@@ -33,6 +34,16 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
     @Override
     public void onBrewingTake(ServerPlayerEntity player, Inventory stand, double m) {
         accelerate(player, stand, m);
+    }
+
+    /**
+     * Во сколько раз быстрее плавит печь: ровно round(m), не больше
+     * {@code mechanics.C15_maxFactor}. Раньше потолок 4096 съедал 10 000×.
+     */
+    public static int factorFor(double m) {
+        int cap = Math.max(1, com.solyanka.config.ConfigManager.get()
+                .getInt("mechanics.C15_maxFactor"));
+        return (int) Math.min(Math.max(1, Math.round(m)), cap);
     }
 
     private void accelerate(ServerPlayerEntity player, Inventory inventory, double m) {
@@ -69,7 +80,6 @@ public final class FurnaceMechanic extends AbstractMechanic implements FurnaceLi
             }
             return;
         }
-        int factor = (int) Math.min(Math.max(1, Math.round(m)), Math.max(1, cfgInt("mechanics.C15_maxFactor")));
-        FurnaceAccelerator.boost(world, pos, factor, ticks);
+        FurnaceAccelerator.boost(world, pos, factorFor(m), ticks);
     }
 }

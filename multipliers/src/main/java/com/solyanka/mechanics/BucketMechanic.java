@@ -20,11 +20,18 @@ import com.solyanka.core.Karma;
 import com.solyanka.core.Mishap;
 
 /**
- * C-31 «Вёдра»: при m &gt; 1 рядом с точкой использования создаётся несколько
- * источников воды/лавы (до {@code mechanics.C31_maxSources}), в пределах
- * одного блока от места клика.
+ * C-31 «Вёдра»: при m &gt; 1 вместо одного источника воды/лавы появляется
+ * ровно round(m) источников ({@code mechanics.C31_maxSources}) — закон «ровно
+ * множитель», как у копки и постройки.
  *
- * Работает только в загруженных чанках, уважает приват/spawn protection
+ * <p>До 1.7.1 механизм был сломан дважды: потолок 16 не давал выйти за 16
+ * источников, а область поиска — сфера радиусом 1 — это всего 7 свободных
+ * позиций. То есть на 10 000× игрок получал 7 блоков. Теперь область — сфера
+ * объёма m (радиус ∛(3m/4π), как у копки), а сами установки идут через
+ * {@link TickQueue} по одной за тик-бюджет, чтобы 10 000 источников не
+ * превращались в фриз сервера.
+ *
+ * <p>Работает только в загруженных чанках, уважает приват/spawn protection
  * (через {@link BlockOps#canModify}).
  */
 public final class BucketMechanic extends AbstractMechanic implements BlockUseListener {
@@ -72,29 +79,56 @@ public final class BucketMechanic extends AbstractMechanic implements BlockUseLi
         if (m == 1.0) {
             return ActionResult.PASS;
         }
-        int max = Math.max(1, cfgInt("mechanics.C31_maxSources"));
-        int count = (int) Math.min(Math.max(1, Math.round(m)), max);
+        int count = sourceCount(m);
         if (count <= 1) {
             return ActionResult.PASS;
         }
         BlockPos center = hit.getBlockPos().offset(hit.getSide());
-        TickQueue.submit(() -> RollContext.runInternal(() -> spread(world, player, center, water, count)));
+        spread(world, player, center, water, count);
         return ActionResult.PASS;
     }
 
-    private static void spread(ServerWorld world, ServerPlayerEntity player, BlockPos center,
-                               boolean water, int count) {
-        List<BlockPos> candidates = BlockOps.sphere(center, 1);
-        int placed = 0;
+    /**
+     * Сколько источников даёт множитель {@code m}: ровно round(m), но не больше
+     * {@code mechanics.C31_maxSources} и потолка формы. Обычное ведро — 1 источник,
+     * значит 100× → 100, 10000× → 10 000.
+     */
+    public static int sourceCount(double m) {
+        int max = Math.max(1, com.solyanka.config.ConfigManager.get()
+                .getInt("mechanics.C31_maxSources"));
+        int limit = Math.min(max, BlockOps.shapeLimit());
+        return (int) Math.min(Math.max(1, Math.round(m)), limit);
+    }
+
+    /**
+     * Разбросать {@code count} источников в сфере, в которую они влезают.
+     *
+     * <p>Каждый источник ставится отдельной задачей очереди: 256 блоков за тик
+     * по умолчанию, поэтому 10 000 источников — это ~39 тиков, а не фриз.
+     * Позиция перепроверяется в момент установки: пока очередь идёт, игрок или
+     * вода могли занять место.
+     */
+    static int spread(ServerWorld world, ServerPlayerEntity player, BlockPos center,
+                      boolean water, int count) {
+        int radius = (int) Math.ceil(Math.cbrt(3.0 * count / (4.0 * Math.PI)));
+        List<BlockPos> candidates = BlockOps.sphere(center, Math.max(1, radius));
+        int queued = 0;
         for (BlockPos pos : candidates) {
-            if (placed >= count) {
+            if (queued >= count) {
                 break;
             }
             if (!world.getBlockState(pos).isAir() || !BlockOps.canModify(world, player, pos)) {
                 continue;
             }
-            world.setBlockState(pos, (water ? Blocks.WATER : Blocks.LAVA).getDefaultState(), 3);
-            placed++;
+            queued++;
+            final BlockPos target = pos.toImmutable();
+            TickQueue.submit(() -> RollContext.runInternal(() -> {
+                if (!world.getBlockState(target).isAir() || !BlockOps.canModify(world, player, target)) {
+                    return;
+                }
+                world.setBlockState(target, (water ? Blocks.WATER : Blocks.LAVA).getDefaultState(), 3);
+            }));
         }
+        return queued;
     }
 }

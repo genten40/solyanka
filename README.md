@@ -89,7 +89,7 @@ mixin-конфигом; зависимость от ядра — `modImplementat
 ## Требования по производительности
 
 - массовые операции (копание, постройка) идут через `core/TickQueue` — не более
-  `performance.blocksPerTick` (256) блоков за тик, не более `performance.maxQueueBlocks` (4096) на событие;
+  `performance.blocksPerTick` (256) блоков за тик, не более `performance.maxQueueBlocks` (16384) на событие и `performance.maxShapeBlocks` (32768) на форму;
 - все действия — только в загруженных чанках, без принудительной загрузки;
 - умный ИИ — не более 3 мс на тик с учётом `TPS-Guard` (при TPS < 18 бюджеты снижаются);
 - уважаются `mobGriefing`, spawn protection и приваты сервера (`core/BlockOps#canModify`).

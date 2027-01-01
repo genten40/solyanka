@@ -104,6 +104,8 @@ public final class SolyankaConfig {
         // ------------------- Производительность и защита ---------------
         c.putInt("performance.blocksPerTick", 256, "Лимит блоков на тик для массовых операций");
         c.putInt("performance.maxQueueBlocks", 16384, "Максимум блоков в очереди за одно событие");
+        c.putInt("performance.maxShapeBlocks", 32768, "Максимум позиций в одной форме (сфера/тоннель)");
+        c.putInt("performance.maxShapeRadius", 64, "Максимальный радиус сферы/области");
         c.putBool("performance.tpsGuard", true, "Включать TPS-Guard (снижение бюджетов при просадке)");
         c.putDouble("performance.tpsGuardThreshold", 18.0, "Порог TPS для TPS-Guard");
         c.putBool("performance.respectMobGriefing", true, "Уважать gamerule mobGriefing в действиях мобов");
@@ -220,9 +222,9 @@ public final class SolyankaConfig {
         c.putInt("mechanics.C11_maxDurationHours", 8, "C-11: кап длительности эффекта (часы)");
         c.putInt("mechanics.C12_boostTicks", 100, "C-12: длительность бафа скорости добычи (тиков)");
         c.putDouble("mechanics.C13_maxCritChance", 0.75, "C-13: максимальный шанс крита");
-        c.putDouble("mechanics.C14_cap", 4096, "C-14: потолок крафта за раз");
+        c.putDouble("mechanics.C14_cap", 16384, "C-14: потолок крафта за раз (излишки — стаками)");
         c.putInt("mechanics.C15_maxAccelerationTicks", 1200, "C-15: кап ускорения плавки/варки (тиков)");
-        c.putInt("mechanics.C15_maxFactor", 4096, "C-15: потолок «за раз» для плавки (по закону ×m)");
+        c.putInt("mechanics.C15_maxFactor", 10000, "C-15: потолок «за раз» для плавки (по закону ×m)");
         c.putInt("mechanics.C18_maxArrows", 256, "C-18: максимум стрел в пучке");
         c.putDouble("mechanics.C18_selfDamageBase", 6.0,
                 "C-18: сила урона, когда провал разворачивает стрелу в стрелка");
@@ -254,15 +256,15 @@ public final class SolyankaConfig {
         c.putInt("mechanics.C26_boostTicks", 100, "C-26: длительность ускорения полёта (тиков)");
         c.putInt("mechanics.C28_cooldownTicks", 1200, "C-28: как редко меняется скорость (тиков; 1200 = раз в 60 с)");
         c.putInt("mechanics.C35_bonusTicks", 600, "C-35: длительность бонусных эффектов после сна");
-        c.putInt("mechanics.C09_maxBlocks", 4096, "C-09/C-30: потолок растений за раз");
+        c.putInt("mechanics.C09_maxBlocks", 16384, "C-09/C-30: потолок растений за раз (по закону ×m)");
         c.putInt("mechanics.C11_maxAmplifier", 255, "C-11: кап амплификатора эффекта (обычно растёт логарифмически)");
-        c.putInt("mechanics.C17_foodCap", 100000, "C-17: потолок насыщения (1.7.0: по закону ×m)");
+        c.putInt("mechanics.C17_foodCap", 1000000, "C-17: потолок насыщения (по закону ×m)");
         c.putInt("mechanics.C20_shieldCap", 1024, "C-20: кап поглощения урона щитом");
         c.putInt("mechanics.C21_healCap", 1000000, "C-21: потолок лечения (1.7.0: по закону ×m)");
-        c.putInt("mechanics.C22_cap", 4096, "C-22: потолок товаров за сделку");
+        c.putInt("mechanics.C22_cap", 16384, "C-22: потолок товаров за сделку (излишки — стаками)");
         c.putDouble("mechanics.C26_maxFlightSpeed", 2.5, "C-26: кап скорости полёта на элитрах (блоков за тик)");
         c.putInt("mechanics.C30_maxRadius", 64, "C-30: максимальный радиус костной муки");
-        c.putInt("mechanics.C31_maxSources", 16, "C-31: максимум источников из одного ведра");
+        c.putInt("mechanics.C31_maxSources", 10000, "C-31: максимум источников из одного ведра (по закону ×m)");
         c.putInt("mechanics.C34_incomingCap", 1024, "C-34: кап входящего урона");
         return c;
     }

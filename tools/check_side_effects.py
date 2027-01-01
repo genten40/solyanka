@@ -54,8 +54,7 @@ ALLOWED: dict[str, dict[str, str]] = {
     "TeleportMechanic.java": {"requestTeleport": "телепортация — сама механика"},
     "BucketMechanic.java": {"setBlockState": "ведро: разлив/забор жидкости — само действие"},
     "IncomingDamageMechanic.java": {
-        "setHealth": "C-34: доп. сердца — это прибавка к максимуму здоровья, "
-                     "и подлечить надо ровно на неё (настоящие сердца, не поглощение)",
+        "setAbsorptionAmount": "C-34: жёлтые сердца — это и есть эффект удачного удара",
     },
 }
 

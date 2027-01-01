@@ -34,11 +34,18 @@ jobs:
         run: python3 tools/check_roll_table.py
 
       - name: Проверка баланса (удача == неудача)
-        run: python3 tools/check_mishaps.py
+        run: |
+          python3 tools/check_mishaps.py
           python3 tools/check_balance.py
 
       - name: Посторонние эффекты (множитель меняет только своё действие)
         run: python3 tools/check_side_effects.py
+
+      - name: Закон силы (потолки не съедают ×m)
+        run: python3 tools/check_scaling.py
+
+      - name: Язык (нет сырых ключей у игрока)
+        run: python3 tools/check_lang.py
 
       - name: Сборка (ядро + 4 модуля)
         run: ./gradlew build --no-daemon

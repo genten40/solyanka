@@ -154,11 +154,33 @@ public final class BlockOps {
     }
 
     /**
+     * Сколько позиций разрешено строить за одно действие.
+     *
+     * <p>Раньше здесь стояло жёсткое 4096: из-за этого «ровно 10 000 блоков»
+     * на 10000× молча превращалось в 4096 — потолок съедал закон силы.
+     * Теперь предел берётся из {@code performance.maxShapeBlocks} (по умолчанию
+     * 32 768) и совпадает с очередью тиков.
+     */
+    public static int shapeLimit() {
+        int configured = com.solyanka.config.ConfigManager.get().getInt("performance.maxShapeBlocks");
+        if (configured <= 0) {
+            configured = 32768;
+        }
+        return Math.max(64, Math.min(configured, 65536));
+    }
+
+    /** Максимальный радиус сферы (объём 65 536 блоков ≈ радиус 25). */
+    public static int maxShapeRadius() {
+        int configured = com.solyanka.config.ConfigManager.get().getInt("performance.maxShapeRadius");
+        return Math.max(8, Math.min(configured > 0 ? configured : 64, 64));
+    }
+
+    /**
      * Построить список позиций линии/плоскости/куба относительно исходной точки.
      * Используется C-01 (тоннель/сфера) и C-05 (линия/стена/куб).
      */
     public static List<BlockPos> line(BlockPos origin, net.minecraft.util.math.Direction direction, int length) {
-        List<BlockPos> out = new ArrayList<>(Math.max(0, Math.min(length, 4096)));
+        List<BlockPos> out = new ArrayList<>(Math.max(0, Math.min(length, shapeLimit())));
         BlockPos.Mutable mutable = origin.mutableCopy();
         for (int i = 0; i < length; i++) {
             out.add(mutable.toImmutable());
@@ -186,7 +208,7 @@ public final class BlockOps {
             for (int a = -1; a <= 1; a++) {
                 for (int b = -1; b <= 1; b++) {
                     out.add(cursor.toImmutable().offset(up, a).offset(side, b));
-                    if (out.size() >= 4096) {
+                    if (out.size() >= shapeLimit()) {
                         return out;
                     }
                 }
@@ -199,7 +221,7 @@ public final class BlockOps {
     /** Позиции сферы радиусом radius (C-01 при m >= 500). */
     public static List<BlockPos> sphere(BlockPos center, int radius) {
         List<BlockPos> out = new ArrayList<>();
-        int r = Math.max(1, Math.min(radius, 32));
+        int r = Math.max(1, Math.min(radius, maxShapeRadius()));
         for (int dx = -r; dx <= r; dx++) {
             for (int dy = -r; dy <= r; dy++) {
                 for (int dz = -r; dz <= r; dz++) {
@@ -207,7 +229,7 @@ public final class BlockOps {
                         continue;
                     }
                     out.add(center.add(dx, dy, dz));
-                    if (out.size() >= 4096) {
+                    if (out.size() >= shapeLimit()) {
                         return out;
                     }
                 }
